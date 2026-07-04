@@ -1,4 +1,4 @@
-const API = "http://192.168.1.138:3000";
+const API = "https://global-connect-api.onrender.com";
 
 const params = new URLSearchParams(window.location.search);
 
