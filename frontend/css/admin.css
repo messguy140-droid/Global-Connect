@@ -1,0 +1,825 @@
+/* =====================================
+GLOBAL
+===================================== */
+
+*{
+
+    margin:0;
+
+    padding:0;
+
+    box-sizing:border-box;
+
+    font-family:'Segoe UI',sans-serif;
+
+}
+
+body{
+
+    background:#f5f7fb;
+
+    color:#222;
+
+}
+
+/* =====================================
+HEADER
+===================================== */
+
+.admin-header{
+
+    background:linear-gradient(135deg,#ff4d6d,#ff758f);
+
+    color:white;
+
+    padding:22px 35px;
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    box-shadow:0 8px 25px rgba(0,0,0,.15);
+
+}
+
+.admin-header h1{
+
+    font-size:28px;
+
+    margin-bottom:4px;
+
+}
+
+.admin-header small{
+
+    opacity:.9;
+
+    font-size:14px;
+
+}
+
+.admin-right button{
+
+    border:none;
+
+    background:white;
+
+    color:#ff4d6d;
+
+    padding:12px 20px;
+
+    border-radius:12px;
+
+    cursor:pointer;
+
+    font-weight:bold;
+
+    transition:.25s;
+
+}
+
+.admin-right button:hover{
+
+    transform:translateY(-2px);
+
+}
+
+/* =====================================
+TABS
+===================================== */
+
+.admin-tabs{
+
+    display:flex;
+
+    gap:10px;
+
+    padding:18px 25px;
+
+    background:white;
+
+    position:sticky;
+
+    top:0;
+
+    z-index:20;
+
+    box-shadow:0 3px 10px rgba(0,0,0,.06);
+
+}
+
+.admin-tab{
+
+    border:none;
+
+    background:#eceff3;
+
+    padding:12px 22px;
+
+    border-radius:30px;
+
+    cursor:pointer;
+
+    transition:.25s;
+
+    font-weight:600;
+
+    font-size:15px;
+
+}
+
+.admin-tab:hover{
+
+    background:#dde3ea;
+
+}
+
+.admin-tab.active{
+
+    background:#ff4d6d;
+
+    color:white;
+
+}
+
+/* =====================================
+CONTENT
+===================================== */
+
+.admin-content{
+
+    padding:30px;
+
+}
+
+.admin-page{
+
+    animation:fade .25s ease;
+
+}
+
+@keyframes fade{
+
+    from{
+
+        opacity:0;
+
+        transform:translateY(12px);
+
+    }
+
+    to{
+
+        opacity:1;
+
+        transform:translateY(0);
+
+    }
+
+}
+
+/* =====================================
+SECTION HEADER
+===================================== */
+
+.section-header{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    margin-bottom:25px;
+
+}
+
+.section-header h2{
+
+    font-size:24px;
+
+}
+
+.section-header input{
+
+    width:320px;
+
+    padding:12px 15px;
+
+    border-radius:12px;
+
+    border:1px solid #ddd;
+
+    outline:none;
+
+}
+
+/* =====================================
+FEED
+===================================== */
+
+.feed-create-card{
+
+    background:white;
+
+    border-radius:18px;
+
+    padding:25px;
+
+    box-shadow:0 5px 18px rgba(0,0,0,.08);
+
+    margin-bottom:30px;
+
+}
+
+.feed-create-card h2{
+
+    margin-bottom:20px;
+
+}
+
+.feed-create-card textarea{
+
+    width:100%;
+
+    min-height:140px;
+
+    resize:none;
+
+    border:1px solid #ddd;
+
+    border-radius:15px;
+
+    padding:15px;
+
+    font-size:15px;
+
+    outline:none;
+
+}
+
+.feed-actions{
+
+    display:flex;
+
+    justify-content:flex-end;
+
+    gap:12px;
+
+    margin-top:18px;
+
+}
+
+.feed-actions button{
+
+    border:none;
+
+    background:#ff4d6d;
+
+    color:white;
+
+    padding:12px 22px;
+
+    border-radius:12px;
+
+    cursor:pointer;
+
+    font-weight:bold;
+
+}
+
+.feed-actions button:first-child{
+
+    background:#111827;
+
+}
+
+.admin-feed{
+
+    display:flex;
+
+    flex-direction:column;
+
+    gap:20px;
+
+}
+
+/* =====================================
+CARDS
+===================================== */
+
+.users-grid,
+
+.matches-grid,
+
+.posts-grid,
+
+.events-grid{
+
+    display:grid;
+
+    grid-template-columns:
+
+    repeat(auto-fill,minmax(350px,1fr));
+
+    gap:22px;
+
+}
+
+.admin-card{
+
+    background:white;
+
+    border-radius:18px;
+
+    padding:20px;
+
+    box-shadow:0 5px 18px rgba(0,0,0,.08);
+
+    transition:.25s;
+
+}
+
+.admin-card:hover{
+
+    transform:translateY(-4px);
+
+}
+
+.admin-card img{
+
+    width:75px;
+
+    height:75px;
+
+    border-radius:50%;
+
+    object-fit:cover;
+
+}
+
+.admin-card h3{
+
+    margin-top:15px;
+
+    margin-bottom:8px;
+
+}
+
+.admin-card p{
+
+    color:#666;
+
+    margin:6px 0;
+
+}
+
+/* =====================================
+BADGES
+===================================== */
+
+.admin-badges{
+
+    display:flex;
+
+    gap:10px;
+
+    margin:12px 0;
+
+}
+
+.badge{
+
+    padding:6px 12px;
+
+    border-radius:20px;
+
+    font-size:12px;
+
+    font-weight:bold;
+
+}
+
+.vip{
+
+    background:#fff3bf;
+
+    color:#9a6700;
+
+}
+
+.verified{
+
+    background:#d4edda;
+
+    color:#0f5132;
+
+}
+
+.pending{
+
+    background:#ffe5e5;
+
+    color:#b42318;
+
+}
+
+/* =====================================
+ACTION BUTTONS
+===================================== */
+
+.card-actions{
+
+    display:flex;
+
+    flex-wrap:wrap;
+
+    gap:10px;
+
+    margin-top:18px;
+
+}
+
+.card-actions button{
+
+    flex:1;
+
+    border:none;
+
+    padding:11px;
+
+    border-radius:10px;
+
+    cursor:pointer;
+
+    font-weight:bold;
+
+    transition:.25s;
+
+}
+
+.card-actions button:hover{
+
+    transform:translateY(-2px);
+
+}
+
+.verify-btn{
+
+    background:#28a745;
+
+    color:white;
+
+}
+
+.vip-btn{
+
+    background:#ffc107;
+
+    color:#222;
+
+}
+
+.ban-btn{
+
+    background:#fd7e14;
+
+    color:white;
+
+}
+
+.delete-btn{
+
+    background:#dc3545;
+
+    color:white;
+
+}
+
+.approve-btn{
+
+    background:#28a745;
+
+    color:white;
+
+}
+
+.reject-btn{
+
+    background:#dc3545;
+
+    color:white;
+
+}
+
+/* =====================================
+EVENT FORM
+===================================== */
+
+.event-create{
+
+    background:white;
+
+    padding:25px;
+
+    border-radius:18px;
+
+    box-shadow:0 5px 18px rgba(0,0,0,.08);
+
+    margin-bottom:25px;
+
+}
+
+.event-create input,
+
+.event-create textarea{
+
+    width:100%;
+
+    padding:12px;
+
+    border:1px solid #ddd;
+
+    border-radius:10px;
+
+    margin-top:12px;
+
+    outline:none;
+
+}
+
+.event-create textarea{
+
+    min-height:120px;
+
+    resize:none;
+
+}
+
+#createEventBtn{
+
+    margin-top:18px;
+
+    border:none;
+
+    background:#ff4d6d;
+
+    color:white;
+
+    padding:12px 22px;
+
+    border-radius:10px;
+
+    cursor:pointer;
+
+}
+
+/* =====================================
+LOADER
+===================================== */
+
+.admin-loading{
+
+    position:fixed;
+
+    inset:0;
+
+    background:rgba(255,255,255,.8);
+
+    display:flex;
+
+    flex-direction:column;
+
+    justify-content:center;
+
+    align-items:center;
+
+    z-index:9999;
+
+}
+
+.loader{
+
+    width:55px;
+
+    height:55px;
+
+    border:5px solid #eee;
+
+    border-top:5px solid #ff4d6d;
+
+    border-radius:50%;
+
+    animation:spin .8s linear infinite;
+
+}
+
+@keyframes spin{
+
+    to{
+
+        transform:rotate(360deg);
+
+    }
+
+}
+
+/* =====================================
+IMAGE VIEWER
+===================================== */
+
+.image-viewer{
+
+    position:fixed;
+
+    inset:0;
+
+    background:rgba(0,0,0,.92);
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    z-index:99999;
+
+}
+
+.image-viewer img{
+
+    max-width:90%;
+
+    max-height:90%;
+
+    border-radius:15px;
+
+}
+
+.close-image{
+
+    position:absolute;
+
+    top:20px;
+
+    right:30px;
+
+    color:white;
+
+    font-size:34px;
+
+    cursor:pointer;
+
+}
+
+/* =====================================
+DELETE MODAL
+===================================== */
+
+.delete-modal{
+
+    position:fixed;
+
+    inset:0;
+
+    background:rgba(0,0,0,.5);
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    z-index:9999;
+
+}
+
+.delete-box{
+
+    width:400px;
+
+    background:white;
+
+    border-radius:18px;
+
+    padding:25px;
+
+    text-align:center;
+
+}
+
+.delete-actions{
+
+    display:flex;
+
+    gap:15px;
+
+    margin-top:25px;
+
+}
+
+.delete-actions button{
+
+    flex:1;
+
+    border:none;
+
+    padding:12px;
+
+    border-radius:10px;
+
+    cursor:pointer;
+
+}
+
+.delete-actions button:first-child{
+
+    background:#dc3545;
+
+    color:white;
+
+}
+
+.delete-actions button:last-child{
+
+    background:#ddd;
+
+}
+
+/* =====================================
+TOAST
+===================================== */
+
+#toast{
+
+    position:fixed;
+
+    bottom:30px;
+
+    right:30px;
+
+    background:#111827;
+
+    color:white;
+
+    padding:14px 22px;
+
+    border-radius:10px;
+
+    display:none;
+
+    z-index:99999;
+
+}
+
+/* =====================================
+RESPONSIVE
+===================================== */
+
+@media(max-width:768px){
+
+.admin-header{
+
+    flex-direction:column;
+
+    gap:15px;
+
+    text-align:center;
+
+}
+
+.admin-tabs{
+
+    overflow-x:auto;
+
+}
+
+.section-header{
+
+    flex-direction:column;
+
+    gap:15px;
+
+}
+
+.section-header input{
+
+    width:100%;
+
+}
+
+.users-grid,
+
+.matches-grid,
+
+.posts-grid,
+
+.events-grid{
+
+    grid-template-columns:1fr;
+
+}
+
+}

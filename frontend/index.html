@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Connect</title>
+
+    <link rel="stylesheet" href="css/auth.css">
+</head>
+
+<div id="toast" class="toast"></div>
+
+<div id="loader" class="loader-overlay">
+
+    <div class="loader-spinner"></div>
+
+</div>
+
+<body>
+
+<div class="container">
+    <div class="card">
+        <div class="logo">❤️</div>
+        
+        <h1>🌍 Global Connect</h1>
+
+        <p class="tagline">
+            Connecting Hearts Beyond Borders
+        </p>    
+        
+        <input id="fullName" placeholder="Full Name">
+        <input id="email" type="email" placeholder="Email">
+
+        <div class="password-box">
+            <input id="password" type="password" placeholder="Password">
+            <span class="togglePassword" onclick="togglePassword()">👁</span>
+        </div>
+
+        <input id="age" type="number" placeholder="Age">
+
+        <select id="gender">
+            <option value="">Select Gender</option>
+            <option>Male</option>
+            <option>Female</option>
+        </select>
+
+        <input id="country" placeholder="Country">
+        <input id="whatsapp" placeholder="WhatsApp Number">
+        <input id="occupation" placeholder="Occupation">
+
+        <textarea id="bio" placeholder="Tell us about yourself..."></textarea>
+
+        <button onclick="register()">Join Global Connect</button>
+
+        <p class="login-link">
+            Already a member? <a href="login.html">Login</a>
+        </p>
+    </div>
+</div>
+
+<script src="js/common.js"></script>
+<script src="js/auth.js"></script>
+</body>
+</html>

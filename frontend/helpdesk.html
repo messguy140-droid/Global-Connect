@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Matchmaking Help Desk</title>
+    <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/helpdesk.css">
+</head>
+<body>
+
+    <div class="top-bar">
+        <h2>🛟 Help Desk</h2>
+    </div>
+
+    <div class="help-container">
+        
+        <div class="intro-section">
+            <h1>How can we help you today?</h1>
+            <p>Our global support team is dedicated to helping you find meaningful connections safely and quickly.</p>
+        </div>
+
+        <div class="priority-box">
+            <h3>⚡ Fast Connection</h3>
+            <p>Experiencing a technical issue or urgent concern? Click below to request priority support from our admin team.</p>
+            <button id="fastConnBtn" class="priority-btn" onclick="requestPriority()">Request Priority Support</button>
+        </div>
+
+        <div class="support-grid">
+            <div class="support-card">
+                <h3>🇬🇧 UK Support</h3>
+                <p>Mon-Fri, 9am - 5pm GMT</p>
+                <a class="btn" href="https://wa.me/447529576642">Chat on WhatsApp</a>
+            </div>
+            <div class="support-card">
+                <h3>🇵🇭 PH Support</h3>
+                <p>Mon-Fri, 9am - 5pm PHT</p>
+                <a class="btn" href="https://wa.me/639090312359">Chat on WhatsApp</a>
+            </div>
+        </div>
+
+        <div class="info-section">
+            <h3>📖 Resources & Guidelines</h3>
+            <ul class="help-list">
+                <li onclick="showInfo('safety')">🛡️ Safety & Privacy Tips</li>
+                <li onclick="showInfo('membership')">💎 Premium Membership & Payments</li>
+                <li onclick="showInfo('verification')">✔️ How to get Verified</li>
+                <li onclick="showInfo('report')">🚩 Report Misconduct</li>
+            </ul>
+        </div>
+    </div>
+
+    <nav class="bottom-nav">
+        <a href="discover.html"><div>🏠</div><small>Discover</small></a>
+        <a href="mymatches.html"><div>❤️</div><small>Matches</small></a>
+        <a href="helpdesk.html" class="active"><div>🛟</div><small>Help</small></a>
+        <a href="messages.html"><div>💬</div><small>Messages</small></a>
+        <a href="profile.html"><div>👤</div><small>Profile</small></a>
+    </nav>
+
+    <script src="js/helpdesk.js"></script>
+</body>
+</html>

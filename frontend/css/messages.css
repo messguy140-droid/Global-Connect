@@ -1,0 +1,269 @@
+/* ===================================
+   TOP BAR
+=================================== */
+
+.top-bar{
+
+    background:white;
+
+    padding:20px;
+
+    text-align:center;
+
+    position:sticky;
+
+    top:0;
+
+    z-index:999;
+
+    box-shadow:0 2px 12px rgba(0,0,0,.08);
+
+}
+
+.messages-title{
+
+    color:#e91e63;
+
+    font-size:30px;
+
+    font-weight:700;
+
+    margin-bottom:18px;
+
+}
+
+.search-area{
+
+    display:flex;
+
+    justify-content:center;
+
+}
+
+.search-area input{
+
+    width:100%;
+
+    max-width:520px;
+
+    padding:14px 20px;
+
+    border:none;
+
+    outline:none;
+
+    border-radius:30px;
+
+    background:#f5f5f5;
+
+    font-size:15px;
+
+    transition:.25s;
+
+}
+
+.search-area input:focus{
+
+    background:white;
+
+    box-shadow:0 0 0 2px #e91e63;
+
+}
+
+/* ===================================
+   MESSAGES PAGE
+=================================== */
+
+.chat-list{
+
+    padding:20px;
+
+    padding-bottom:100px;
+
+}
+
+.chat-card{
+
+    display:flex;
+
+    align-items:center;
+
+    gap:15px;
+
+    background:white;
+
+    border-radius:18px;
+
+    padding:15px;
+
+    margin-bottom:15px;
+
+    cursor:pointer;
+
+    box-shadow:0 4px 15px rgba(0,0,0,.08);
+
+    transition:.25s;
+
+}
+
+.chat-card:hover{
+
+    transform:translateY(-3px);
+
+}
+
+.chat-avatar{
+
+    position:relative;
+
+    width:60px;
+
+    height:60px;
+
+    flex-shrink:0;
+
+}
+
+.chat-avatar img{
+
+    width:60px;
+
+    height:60px;
+
+    border-radius:50%;
+
+    object-fit:cover;
+
+}
+
+.chat-online{
+
+    position:absolute;
+
+    bottom:3px;
+
+    right:3px;
+
+    width:14px;
+
+    height:14px;
+
+    border-radius:50%;
+
+    background:#2ecc71;
+
+    border:2px solid white;
+
+}
+
+.chat-info{
+
+    flex:1;
+
+    overflow:hidden;
+
+}
+
+.chat-top{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    margin-bottom:5px;
+
+}
+
+.chat-name{
+
+    font-size:17px;
+
+    font-weight:700;
+
+    color:#222;
+
+}
+
+.chat-time{
+
+    font-size:12px;
+
+    color:#888;
+
+}
+
+.chat-message{
+
+    color:#666;
+
+    font-size:14px;
+
+    white-space:nowrap;
+
+    overflow:hidden;
+
+    text-overflow:ellipsis;
+
+}
+
+.unread{
+
+    margin-top:8px;
+
+    width:22px;
+
+    height:22px;
+
+    border-radius:50%;
+
+    background:#ff4d6d;
+
+    color:white;
+
+    font-size:12px;
+
+    display:flex;
+
+    align-items:center;
+
+    justify-content:center;
+
+    font-weight:bold;
+
+}
+
+.empty-chat{
+
+    margin-top:100px;
+
+    text-align:center;
+
+    color:#777;
+
+}
+
+.empty-icon{
+
+    font-size:70px;
+
+    margin-bottom:20px;
+
+}
+
+.empty-chat h2{
+
+    margin-bottom:10px;
+
+}
+
+.empty-chat p{
+
+    max-width:280px;
+
+    margin:auto;
+
+    line-height:1.6;
+
+}

@@ -1,0 +1,291 @@
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:"Segoe UI",sans-serif;
+}
+
+body{
+
+    min-height:100vh;
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    background:linear-gradient(
+        135deg,
+        #ff4d6d,
+        #ff758f,
+        #ffc2cf
+    );
+
+    padding:30px;
+
+}
+
+.container{
+
+    width:100%;
+
+    display:flex;
+
+    justify-content:center;
+
+}
+
+.card{
+
+    width:470px;
+
+    max-width:100%;
+
+    background:white;
+
+    border-radius:28px;
+
+    padding:45px;
+
+    box-shadow:0 15px 45px rgba(0,0,0,.18);
+
+}
+
+/* =========================================
+   LOGO
+========================================= */
+
+.logo{
+
+    width:90px;
+
+    height:90px;
+
+    margin:auto;
+
+    margin-bottom:20px;
+
+    border-radius:50%;
+
+    background:linear-gradient(
+        135deg,
+        #ff4d6d,
+        #ff758f
+    );
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    font-size:42px;
+
+    color:white;
+
+    box-shadow:0 8px 25px rgba(255,77,109,.35);
+
+}
+
+.card h1{
+
+    text-align:center;
+
+    color:#222;
+
+    font-size:32px;
+
+    margin-bottom:8px;
+
+}
+
+.tagline{
+
+    text-align:center;
+
+    color:#777;
+
+    font-size:15px;
+
+    line-height:1.6;
+
+    margin-bottom:35px;
+
+}
+
+.forgot-link{
+
+    text-align:right;
+
+    margin-top:-10px;
+
+    margin-bottom:20px;
+
+}
+
+.forgot-link a{
+
+    text-decoration:none;
+
+    color:#ff4d6d;
+
+    font-weight:600;
+
+}
+
+.login-link{
+
+    text-align:center;
+
+    margin-top:25px;
+
+    color:#666;
+
+}
+
+.login-link a{
+
+    color:#ff4d6d;
+
+    text-decoration:none;
+
+    font-weight:bold;
+
+}
+
+/* =========================================
+   INPUTS
+========================================= */
+
+.card input,
+.card select,
+.card textarea{
+
+    width:100%;
+
+    padding:16px 18px;
+
+    margin-bottom:18px;
+
+    border:2px solid #ececec;
+
+    border-radius:14px;
+
+    font-size:15px;
+
+    transition:.25s;
+
+    outline:none;
+
+    background:#fafafa;
+
+}
+
+.card input:focus,
+.card select:focus,
+.card textarea:focus{
+
+    border-color:#ff4d6d;
+
+    background:white;
+
+    box-shadow:0 0 12px rgba(255,77,109,.18);
+
+}
+
+.card textarea{
+
+    min-height:110px;
+
+    resize:none;
+
+}
+
+/* =========================================
+   BUTTON
+========================================= */
+
+.card button{
+
+    width:100%;
+
+    padding:16px;
+
+    border:none;
+
+    border-radius:14px;
+
+    background:linear-gradient(
+        135deg,
+        #ff4d6d,
+        #ff758f
+    );
+
+    color:white;
+
+    font-size:17px;
+
+    font-weight:bold;
+
+    cursor:pointer;
+
+    transition:.25s;
+
+    margin-top:8px;
+
+}
+
+.card button:hover{
+
+    transform:translateY(-2px);
+
+    box-shadow:0 10px 25px rgba(255,77,109,.35);
+
+}
+
+/* =========================================
+   PASSWORD BOX
+========================================= */
+
+.password-box{
+
+    position:relative;
+
+    margin-bottom:18px;
+
+}
+
+.password-box input{
+
+    margin-bottom:0;
+
+    padding-right:55px;
+
+}
+
+.togglePassword{
+
+    position:absolute;
+
+    right:18px;
+
+    top:50%;
+
+    transform:translateY(-50%);
+
+    cursor:pointer;
+
+    font-size:20px;
+
+    user-select:none;
+
+    color:#777;
+
+}
+
+.togglePassword:hover{
+
+    color:#ff4d6d;
+
+}

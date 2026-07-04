@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta
+name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>Global Connect Admin</title>
+
+<link rel="stylesheet" href="css/common.css">
+<link rel="stylesheet" href="css/admin.css">
+
+</head>
+
+<div id="loader" class="loader-overlay">
+
+    <div class="loader-spinner"></div>
+
+</div>
+
+<body>
+
+<!-- ===========================
+TOP HEADER
+=========================== -->
+
+<header class="admin-header">
+
+    <div class="admin-left">
+
+        <h1>
+
+            👑 Global Connect
+
+        </h1>
+
+        <small>
+
+            Welcome back, Admin 👋
+
+        </small>
+
+    </div>
+
+    <div class="admin-right">
+
+        <button id="refreshBtn">
+
+            🔄 Refresh
+
+        </button>
+
+    </div>
+
+</header>
+
+<!-- ===========================
+ADMIN TABS
+=========================== -->
+
+<div class="admin-tabs">
+
+    <button
+
+        class="admin-tab active"
+
+        onclick="showAdminTab('feed')">
+
+        📢 Feed
+
+    </button>
+
+    <button
+
+        class="admin-tab"
+
+        onclick="showAdminTab('users')">
+
+        👥 Users
+
+    </button>
+
+    <button
+
+        class="admin-tab"
+
+        onclick="showAdminTab('matches')">
+
+        ❤️ Matches
+
+    </button>
+
+    <button
+
+        class="admin-tab"
+
+        onclick="showAdminTab('posts')">
+
+        📝 Posts
+
+    </button>
+
+    <button
+
+        class="admin-tab"
+
+        onclick="showAdminTab('events')">
+
+        🎫 Events
+
+    </button>
+
+    <button
+
+        class="admin-tab"
+
+        onclick="showAdminTab('vip')">
+
+        ⭐ VIP Requests
+
+    </button>
+
+</div>
+
+<!-- ===========================
+CONTENT
+=========================== -->
+
+<div class="admin-content">
+
+<!-- ===========================
+FEED TAB
+=========================== -->
+
+<div
+
+id="feedTab"
+
+class="admin-page">
+
+    <div class="feed-create-card">
+
+        <h2>
+
+            📢 Create Announcement
+
+        </h2>
+
+        <textarea
+
+            id="announcementText"
+
+            placeholder="What's happening today?">
+
+        </textarea>
+
+        <div class="feed-actions">
+
+            <button
+                id="feedPhotoBtn">
+
+                📷 Add Photo
+
+            </button>
+
+            <button
+                id="publishAnnouncement">
+
+                📤 Publish
+
+            </button>
+
+        </div>
+
+        <input
+
+            type="file"
+
+            id="announcementImage"
+
+            hidden>
+
+    </div>
+
+    <div
+
+        id="adminFeed"
+
+        class="admin-feed">
+
+    </div>
+
+</div>
+
+<!-- ===========================
+USERS TAB
+=========================== -->
+
+<div
+
+id="usersTab"
+
+class="admin-page"
+
+style="display:none;">
+
+    <div class="section-header">
+
+        <h2>👥 Member Management</h2>
+
+        <input
+
+            type="text"
+
+            id="userSearch"
+
+            placeholder="🔍 Search members...">
+
+    </div>
+
+    <div
+
+        id="usersContainer"
+
+        class="users-grid">
+
+    </div>
+
+</div>
+
+<!-- ===========================
+MATCHES TAB
+=========================== -->
+
+<div
+
+id="matchesTab"
+
+class="admin-page"
+
+style="display:none;">
+
+    <div class="section-header">
+
+        <h2>❤️ Match Requests</h2>
+
+    </div>
+
+    <div
+
+        id="matchesContainer"
+
+        class="matches-grid">
+
+    </div>
+
+</div>
+
+<!-- ===========================
+POSTS TAB
+=========================== -->
+
+<div
+
+id="postsTab"
+
+class="admin-page"
+
+style="display:none;">
+
+    <div class="section-header">
+
+        <h2>📝 Community Posts</h2>
+
+    </div>
+
+    <div
+
+        id="adminPosts"
+
+        class="posts-grid">
+
+    </div>
+
+</div>
+
+<!-- ===========================
+EVENTS TAB
+=========================== -->
+
+<div
+
+id="eventsTab"
+
+class="admin-page"
+
+<div id="eventsTab" style="display:none;">
+
+    <div class="event-create">
+
+        <h2>
+
+            🎫 Create Event
+
+        </h2>
+
+        <input
+
+            id="eventTitle"
+
+            type="text"
+
+            placeholder="Event title">
+
+        <input
+
+            id="eventLocation"
+
+            type="text"
+
+            placeholder="Location">
+
+        <input
+
+            id="eventDate"
+
+            type="date">
+
+        <textarea
+
+            id="eventDescription"
+
+            placeholder="Event description">
+
+        </textarea>
+
+        <button
+            id="chooseEventImage">
+
+            📷 Choose Poster
+
+        </button>
+
+        <input
+
+            type="file"
+
+            id="eventImage"
+
+            hidden>
+
+        <br><br>
+
+        <img
+
+            id="eventPreview"
+
+            style="display:none;
+            width:100%;
+            max-height:250px;
+            object-fit:cover;
+            border-radius:15px;">
+
+        <br><br>
+
+        <button
+
+            id="createEventBtn">
+
+            ➕ Create Event
+
+        </button>
+
+    </div>
+
+    <div
+
+        id="eventsContainer"
+
+        class="events-grid">
+
+    </div>
+
+</div>
+
+</div>
+
+<!-- ===========================
+VIP REQUESTS
+=========================== -->
+
+<div
+
+id="vipTab"
+
+class="tab-content"
+
+style="display:none;">
+
+<h2>
+
+⭐ VIP Requests
+
+</h2>
+
+<div
+
+id="vipRequestsContainer"
+
+class="admin-grid">
+
+Loading VIP Requests...
+
+</div>
+
+</div>
+
+<!-- ===========================
+LOADING OVERLAY
+=========================== -->
+
+<div id="adminLoading" class="admin-loading" style="display:none;">
+
+    <div class="loader"></div>
+
+    <p>Loading...</p>
+
+</div>
+
+<!-- ===========================
+IMAGE PREVIEW MODAL
+=========================== -->
+
+<div id="imageViewer" class="image-viewer" style="display:none;">
+
+    <span
+        class="close-image"
+        onclick="closeImageViewer()">
+
+        ✕
+
+    </span>
+
+    <img
+        id="viewerImage">
+
+</div>
+
+<!-- ===========================
+DELETE CONFIRM MODAL
+=========================== -->
+
+<div id="deleteModal" class="delete-modal" style="display:none;">
+
+    <div class="delete-box">
+
+        <h2>
+
+            ⚠ Delete
+
+        </h2>
+
+        <p id="deleteMessage">
+
+            Are you sure?
+
+        </p>
+
+        <div class="delete-actions">
+
+            <button
+                id="confirmDelete">
+
+                Yes Delete
+
+            </button>
+
+            <button
+                onclick="closeDeleteModal()">
+
+                Cancel
+
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- ===========================
+TOAST
+=========================== -->
+
+<div id="toast">
+
+</div>
+
+<script src="js/admin.js"></script>
+
+</body>
+
+</html>

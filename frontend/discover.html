@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Discover</title>
+
+<link rel="stylesheet" href="css/common.css">
+<link rel="stylesheet" href="css/discover.css">
+
+</head>
+
+<div id="toast" class="toast"></div>
+
+<div id="loader" class="loader-overlay">
+
+    <div class="loader-spinner"></div>
+
+</div>
+
+<body>
+
+<div class="top-bar">
+
+    <div class="left-top">
+
+        <h2 class="logo">
+            ❤️ Discover
+        </h2>
+
+    </div>
+
+    <div class="search-area">
+
+        <input
+            type="text"
+            id="search"
+            placeholder="🔍 Search people...">
+
+    </div>
+
+    <div class="top-actions">
+
+        <button
+            id="notificationBtn"
+            onclick="openNotifications()">
+
+            🔔
+
+            <span id="notificationBadge">
+
+                0
+
+            </span>
+
+        </button>
+
+        <button
+            id="vipBadge">
+
+            💎 VIP
+
+        </button>
+
+    </div>
+
+</div>
+
+<div class="discover-tabs">
+
+    <button class="tab-btn active" onclick="showTab('people')">
+        ❤️ People
+    </button>
+
+    <button class="tab-btn" onclick="showTab('stories')">
+        📸 Stories
+    </button>
+
+    <button class="tab-btn" onclick="showTab('posts')">
+        📝 Posts
+    </button>
+
+    <button class="tab-btn" onclick="showTab('events')">
+        🎫 Events
+    </button>
+
+</div>
+
+<div id="peopleTab">
+
+    <div class="discover-grid">
+    </div>
+
+</div>
+
+<div id="storiesTab" style="display:none;">
+
+    <div class="story-upload">
+
+        <button onclick="pickStoryImage()">
+            ➕ Add Story
+        </button>
+
+        <input
+            type="file"
+            id="storyImage"
+            hidden>
+
+        <input
+            type="text"
+            id="storyCaption"
+            placeholder="Write a caption...">
+
+    </div>
+
+    <div id="storiesFeed" class="stories-feed">
+    </div>
+
+</div>
+
+<div id="postsTab" style="display:none;">
+
+    <div class="create-post">
+
+        <img
+            id="myPostPhoto"
+            class="post-avatar"
+            src="https://ui-avatars.com/api/?name=You">
+
+        <input
+            id="postInput"
+            type="text"
+            placeholder="What's on your mind?">
+
+    </div>
+
+    <div class="create-actions">
+
+        <button onclick="createPost()">
+            📤 Post
+        </button>
+
+        <button onclick="pickPostImage()">
+            📷 Photo
+        </button>
+
+    </div>
+
+    <input
+        type="file"
+        id="postImageInput"
+        hidden>
+
+        <div id="imagePreview" class="image-preview" style="display:none;">
+
+             <img
+                id="previewImage">
+
+        </div>        
+
+    <div class="posts-feed">
+    </div>
+
+</div>
+
+<div id="eventsTab" style="display:none;">
+
+    <div class="events-feed">
+
+    </div>
+
+</div>
+
+<div class="ai-float">
+🤖
+</div>
+
+<div id="profileModal" class="profile-modal">
+
+    <div class="profile-popup">
+
+        <button class="close-btn" onclick="closeProfile()">
+            ✕
+        </button>
+
+        <img
+            id="modalPhoto"
+            class="popup-photo"
+        >
+
+        <div class="popup-info">
+
+            <h2 id="modalName"></h2>
+
+            <div class="popup-badges">
+
+                <span id="premiumBadge" class="badge vip">
+                    💎 VIP
+                </span>
+
+                <span id="verifyBadge" class="badge verified">
+                    ✔ Verified
+                </span>
+
+            </div>
+
+            <p id="modalCountry"></p>
+
+            <p id="modalGender"></p>
+
+            <p id="modalJob"></p>
+
+            <p id="modalBio"></p>
+
+        </div>
+
+        <button
+            id="matchBtn"
+            class="match-button">
+
+            ❤️ Send Match Request
+
+        </button>
+
+    </div>
+
+</div>
+
+<div id="commentsModal" class="comments-modal">
+
+    <div class="comments-box">
+
+        <div class="comments-header">
+
+            <h2>💬 Comments</h2>
+
+            <button onclick="closeComments()">
+                ✕
+            </button>
+
+        </div>
+
+        <div
+            id="commentsList"
+            class="comments-list">
+
+        </div>
+
+        <div class="comment-input">
+
+            <input
+                id="commentText"
+                type="text"
+                placeholder="Write a comment...">
+
+            <button
+                id="sendCommentBtn">
+                Send
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+<div id="storyViewer" class="story-viewer">
+
+    <div class="story-content">
+
+        <span
+
+            class="story-close"
+
+            onclick="closeStory()">
+
+            ✖
+
+        </span>
+
+        <div class="story-progress">
+
+            <div
+
+                id="storyProgressContainer"
+
+                class="story-progress-container">
+
+            </div>
+
+        </div>
+
+        <div class="story-header">
+
+            <img
+
+                id="storyUserPhoto"
+
+                class="story-user-photo"
+
+                src="">
+
+            <div class="story-user-info">
+
+                <h3 id="storyUserName"></h3>
+
+                <small id="storyTime">
+
+                    Just now
+
+                </small>
+
+            </div>
+
+        </div>
+
+        <div class="story-media">
+
+            <div
+
+                class="story-left"
+
+                onclick="previousStory()">
+
+            </div>
+
+            <img
+
+                id="storyImageView"
+
+                style="display:none;"
+
+                src="">
+
+                <video
+
+                    id="storyVideoView"
+
+                    style="display:none;"
+
+                    autoplay
+
+                    playsinline
+
+                    controls
+
+                ></video>
+
+            <div
+
+                class="story-right"
+
+                onclick="nextStory()">
+
+            </div>
+
+        </div>
+
+        <p id="storyCaptionText"></p>
+
+    </div>
+
+</div>
+
+<nav class="bottom-nav">
+
+<a href="discover.html" class="active">
+
+<div>🏠</div>
+
+<small>Discover</small>
+
+</a>
+
+<a href="mymatches.html">
+
+<div>❤️</div>
+
+<small>Matches</small>
+
+</a>
+
+<a href="helpdesk.html">
+
+<div>🛟</div>
+
+<small>Help</small>
+
+</a>
+
+<a href="messages.html">
+
+<div>💬</div>
+
+<small>Messages</small>
+
+</a>
+
+<a href="profile.html">
+
+<div>👤</div>
+
+<small>Profile</small>
+
+</a>
+
+</nav>
+
+<script src="js/common.js"></script>
+<script src="js/discover.js"></script>
+
+</body>
+</html>

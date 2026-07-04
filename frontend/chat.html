@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat</title>
+    <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/chat.css">
+</head>
+
+<body>
+
+    <div id="reactionMenu" class="reaction-menu">
+        <span onclick="react('❤️')">❤️</span>
+        <span onclick="react('😂')">😂</span>
+        <span onclick="react('👍')">👍</span>
+        <span onclick="react('🔥')">🔥</span>
+        <span onclick="react('😮')">😮</span>
+        <span onclick="react('😢')">😢</span>
+    </div>
+
+    <div id="emojiPicker" class="emoji-picker">
+        😀 😃 😄 😁 😂 🤣 😊 😍 😘 ❤️ 💕 😎 🤗 👍 👌 🙏 🔥 🎉 😢 😭
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <div id="loader" class="loader-overlay">
+        <div class="loader-spinner"></div>
+    </div>
+
+    <div id="imageViewer" class="image-viewer">
+        <span class="image-close" onclick="closeImage()">✖</span>
+        <img id="fullImage">
+    </div>
+
+    <div class="chat-header">
+        <button class="back-btn" onclick="history.back()">←</button>
+        <img id="chatPhoto" class="chat-photo">
+        <div class="chat-user">
+            <h3 id="chatName">Loading...</h3>
+            <small id="chatStatus">Offline</small>
+        </div>
+    </div>
+
+    <div id="messages" class="messages"></div>
+
+    <div id="typingIndicator" style="display:none;color:#666;font-style:italic;padding:5px;">
+        Typing...
+    </div>
+
+    <div class="chat-input-bar">
+        <button class="icon-btn" id="emojiBtn">😊</button>
+        <button class="icon-btn" id="imageBtn">📎</button>
+
+        <input type="text" id="message" placeholder="Type a message...">
+        
+        <button class="icon-btn" id="voiceBtn">🎤</button>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+    </div>
+
+    <input type="file" id="imageInput" hidden>
+
+    <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+    <script src="js/chat.js"></script>
+    <script src="js/common.js"></script>
+
+</body>
+</html>

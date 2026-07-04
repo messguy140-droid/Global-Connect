@@ -1,0 +1,62 @@
+/* Center everything in the middle of the screen */
+.help-container {
+    max-width: 90%;
+    margin: 50px auto;
+    padding: 20px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* Style for the support cards */
+.support-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+.support-card {
+    background: #ffffff;
+    padding: 20px;
+    border-radius: 15px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    transition: transform 0.2s;
+}
+
+/* Fast Connection Box */
+.priority-box {
+    background: linear-gradient(135deg, #ff4d6d, #ff758f);
+    color: white;
+    padding: 25px;
+    border-radius: 15px;
+    box-shadow: 0 6px 15px rgba(255, 77, 109, 0.3);
+}
+
+.priority-btn {
+    background: white;
+    color: #ff4d6d;
+    padding: 10px 20px;
+    border-radius: 25px;
+    font-weight: bold;
+    border: none;
+    cursor: pointer;
+    margin-top: 15px;
+    transition: 0.3s;
+}
+
+.priority-btn:hover {
+    transform: scale(1.05);
+}
+
+/* Button for WhatsApp links */
+.btn {
+    display: inline-block;
+    background: #25d366;
+    color: white;
+    padding: 10px 20px;
+    border-radius: 20px;
+    text-decoration: none;
+    font-size: 14px;
+    margin-top: 10px;
+}

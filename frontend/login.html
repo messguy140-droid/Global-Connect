@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Global Connect</title>
+    <link rel="stylesheet" href="css/auth.css">
+</head>
+<body>
+
+<div class="container">
+    <div class="card">
+        <div class="logo">❤️</div>
+        <h1>Welcome Back</h1>
+        <p class="tagline">Sign in and continue meeting amazing people.</p>
+
+        <input id="email" type="email" placeholder="Email Address">
+
+        <div class="password-box">
+            <input id="password" type="password" placeholder="Password">
+            <span class="togglePassword" onclick="togglePassword()">👁</span>
+        </div>
+
+        <p class="forgot-link">
+            <a href="forgot.html">Forgot Password?</a>
+        </p>
+
+        <button onclick="login()">Login</button>
+
+        <p class="login-link">
+            Don't have an account? <a href="index.html">Create Account</a>
+        </p>
+    </div>
+</div>
+
+<script src="js/auth.js"></script>
+</body>
+</html>

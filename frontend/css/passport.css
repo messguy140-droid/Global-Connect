@@ -1,0 +1,306 @@
+body{
+    margin:0;
+    background:#e8edf5;
+    font-family:Segoe UI,sans-serif;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+}
+
+.passport{
+
+    width:360px;
+    max-width:95%;
+
+    background:white;
+
+    border-radius:20px;
+
+    overflow:hidden;
+
+    box-shadow:0 10px 30px rgba(0,0,0,.18);
+
+}
+
+.cover{
+
+    background:linear-gradient(180deg,#0b3d91,#062b67);
+
+    color:white;
+
+    text-align:center;
+
+    padding:35px 20px;
+
+}
+
+.cover h1{
+
+    font-size:60px;
+
+    margin:0;
+
+}
+
+.cover h2{
+
+    margin:15px 0 5px;
+
+    letter-spacing:2px;
+
+}
+
+.cover h3{
+
+    margin:0;
+
+    color:#FFD700;
+
+    font-weight:500;
+
+}
+
+.inside{
+
+    padding:25px;
+
+    text-align:center;
+
+}
+
+.passport-photo{
+
+    width:110px;
+
+    height:110px;
+
+    border-radius:50%;
+
+    object-fit:cover;
+
+    border:4px solid #0b3d91;
+
+    margin-bottom:15px;
+
+}
+
+.inside p{
+
+    margin:12px 0 3px;
+
+    color:#777;
+
+    font-size:13px;
+
+}
+
+.inside h3{
+
+    margin:0;
+
+    color:#111;
+
+}
+
+hr{
+
+    margin:20px 0;
+
+    border:none;
+
+    border-top:1px solid #ddd;
+
+}
+
+.stamps{
+
+    display:flex;
+
+    flex-wrap:wrap;
+
+    justify-content:center;
+
+    gap:10px;
+
+    margin-top:15px;
+
+}
+
+.stamp{
+
+    background:#0b3d91;
+
+    color:white;
+
+    padding:8px 12px;
+
+    border-radius:20px;
+
+    font-size:13px;
+
+    font-weight:bold;
+
+}
+
+.stamp.vip{
+
+    background:#FFD700;
+
+    color:#111;
+
+}
+
+.stamp.verified{
+
+    background:#2ecc71;
+
+}
+
+.stamp.international{
+
+    background:#9b59b6;
+
+}
+
+.passport-qr{
+
+width:170px;
+
+height:170px;
+
+margin:20px auto;
+
+display:block;
+
+border:8px solid white;
+
+box-shadow:0 4px 15px rgba(0,0,0,.15);
+
+border-radius:12px;
+
+}
+
+.passport-container{
+
+position:relative;
+
+width:360px;
+
+max-width:95%;
+
+}
+
+.passport-cover{
+
+position:absolute;
+
+inset:0;
+
+background:linear-gradient(180deg,#0b3d91,#062b67);
+
+color:white;
+
+display:flex;
+
+flex-direction:column;
+
+justify-content:center;
+
+align-items:center;
+
+border-radius:20px;
+
+z-index:10;
+
+transition:transform .8s ease, opacity .8s ease;
+
+}
+
+.passport-cover.open{
+
+transform:rotateY(-120deg);
+
+opacity:0;
+
+pointer-events:none;
+
+}
+
+.passport-cover button{
+
+margin-top:25px;
+
+padding:12px 25px;
+
+border:none;
+
+border-radius:30px;
+
+background:#FFD700;
+
+color:#111;
+
+font-weight:bold;
+
+cursor:pointer;
+
+}
+
+.verification-seal{
+
+    width:120px;
+
+    margin:18px auto;
+
+    padding:10px;
+
+    border:3px solid gold;
+
+    color:gold;
+
+    border-radius:50%;
+
+    font-weight:bold;
+
+    transform:rotate(-12deg);
+
+    letter-spacing:2px;
+
+    background:rgba(255,215,0,.08);
+
+}
+
+.passport-signature{
+
+    text-align:center;
+
+    margin-top:30px;
+
+}
+
+.passport-signature h3{
+
+    margin:8px 0;
+
+    color:#0b3d91;
+
+}
+
+.signature{
+
+    font-family:cursive;
+
+    font-size:30px;
+
+    color:#111;
+
+    margin:10px 0;
+
+    border-top:1px solid #999;
+
+    display:inline-block;
+
+    padding-top:10px;
+
+}
