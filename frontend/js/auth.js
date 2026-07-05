@@ -1,3 +1,5 @@
+const API = "https://global-connect-api.onrender.com";
+
 // ======================
 // REGISTER
 // ======================
@@ -18,24 +20,20 @@ async function register() {
 
     try {
 
-        const res = await fetch(
-            'http://localhost:3000/api/auth/register',
-            {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(data)
-            }
-        );
+        const res = await fetch(`${API}/api/auth/register`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(data)
+        });
 
         const result = await res.json();
 
         if (result.success) {
 
-            alert('Welcome to Global Connect ❤️');
-
-            window.location.href = 'login.html';
+            alert("Welcome to Global Connect ❤️");
+            window.location.href = "login.html";
 
         } else {
 
@@ -45,12 +43,12 @@ async function register() {
 
     } catch (err) {
 
-        alert('Server connection error');
-        console.log(err);
+        console.error(err);
+        alert("Server connection error.");
 
     }
-}
 
+}
 
 // ======================
 // LOGIN
@@ -58,48 +56,31 @@ async function register() {
 
 async function login() {
 
-    const email =
-        document.getElementById('email').value;
-
-    const password =
-        document.getElementById('password').value;
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
 
     try {
 
-        const res = await fetch(
-            'http://localhost:3000/api/auth/login',
-            {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    email: email,
-                    password: password
-                })
-            }
-        );
+        const res = await fetch(`${API}/api/auth/login`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                email,
+                password
+            })
+        });
 
         const result = await res.json();
 
         if (result.success) {
 
-         localStorage.setItem(
-    'userId',
-    result.user.id
-);
+            localStorage.setItem("userId", result.user.id);
+            localStorage.setItem("fullName", result.user.fullName);
+            localStorage.setItem("email", result.user.email);
 
-            localStorage.setItem(
-                'fullName',
-                result.user.fullName
-            );
-
-            localStorage.setItem(
-                'email',
-                result.user.email
-            );
-
-            window.location.href = 'discover.html';
+            window.location.href = "discover.html";
 
         } else {
 
@@ -109,32 +90,31 @@ async function login() {
 
     } catch (err) {
 
-        console.log(err);
-        alert('Login failed');
+        console.error(err);
+        alert("Login failed. Please try again.");
 
     }
 
 }
 
-function togglePassword(){
+// ======================
+// SHOW / HIDE PASSWORD
+// ======================
+
+function togglePassword() {
 
     const password = document.getElementById("password");
-
     const eye = document.querySelector(".togglePassword");
 
-    if(password.type==="password"){
+    if (password.type === "password") {
 
-        password.type="text";
+        password.type = "text";
+        eye.innerHTML = "🙈";
 
-        eye.innerHTML="🙈";
+    } else {
 
-    }
-
-    else{
-
-        password.type="password";
-
-        eye.innerHTML="👁";
+        password.type = "password";
+        eye.innerHTML = "👁";
 
     }
 
