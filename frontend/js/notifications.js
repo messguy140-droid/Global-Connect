@@ -48,7 +48,7 @@ function openNotification(type, targetId) {
         window.location.href = `chat.html?id=${targetId}`;
     } else if (type === 'match') {
         // Redirect to your matches page
-        window.location.href = `matches.html`;
+        window.location.href = `mymatches.html`;
     } else {
         // Fallback for unknown types
         console.log("Unknown notification type:", type);
