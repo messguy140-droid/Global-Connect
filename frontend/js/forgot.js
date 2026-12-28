@@ -1,4 +1,4 @@
-const API = "https://global-connect-api.onrender.com";
+const API = window.GC_API_BASE;
 
 const emailInput = document.getElementById("email");
 

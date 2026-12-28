@@ -1,46 +1,199 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>Notifications</title>
+<meta name="theme-color" content="#101729">
+<title>Notifications | Global Connect</title>
 
 <link rel="stylesheet" href="css/common.css">
 <link rel="stylesheet" href="css/notifications.css">
 
+<style>
+:root {
+    --navy: #101729;
+    --rose: #ed7896;
+    --rose-light: #fff0f4;
+    --gold: #e7bd70;
+    --bg: #f7f8fc;
+    --border: #edf0f5;
+    --text: #20283a;
+    --muted: #8790a2;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    min-height: 100vh;
+    padding-bottom: 48px;
+}
+
+.top-bar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--navy);
+    color: #fff;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+}
+
+.top-bar button {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,.16);
+    background: rgba(255,255,255,.08);
+    color: #fff;
+    font-size: 20px;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+}
+
+.top-bar h2 {
+    font-size: 19px;
+    font-weight: 800;
+}
+
+.notifications-wrap {
+    max-width: 780px;
+    margin: 22px auto 0;
+    padding: 0 16px;
+}
+
+.vip-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #fff;
+    border: 1px solid #f2d5de;
+    border-radius: 18px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 8px 24px rgba(16,23,41,.05);
+}
+
+.vip-banner strong {
+    display: block;
+    font-size: 14px;
+    color: var(--text);
+}
+
+.vip-banner span {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.vip-banner a {
+    background: var(--navy);
+    color: var(--gold);
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 9px 13px;
+    border-radius: 12px;
+    white-space: nowrap;
+}
+
+.notifications {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.notification-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: transform .15s, border-color .15s, box-shadow .15s;
+}
+
+.notification-card:hover {
+    transform: translateY(-1px);
+    border-color: #f0cad5;
+    box-shadow: 0 8px 22px rgba(16,23,41,.06);
+}
+
+.notification-card.unread {
+    background: var(--rose-light);
+    border-color: #f3c4d1;
+}
+
+.notification-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 4px;
+}
+
+.notification-message {
+    font-size: 13px;
+    color: #4f596d;
+    line-height: 1.5;
+}
+
+.notification-time {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 6px;
+}
+
+.notif-state {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 36px 20px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+@media (max-width: 520px) {
+    .vip-banner {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+</style>
+<script src="js/config.js"></script>
 </head>
 
 <body>
 
-<div class="top-bar">
+<header class="top-bar">
+    <button type="button" onclick="if (history.length > 1) { history.back(); } else { window.location.href = 'discover.html'; }" aria-label="Go back">←</button>
+    <h2>🔔 Notifications</h2>
+</header>
 
-    <button onclick="history.back()">
+<main class="notifications-wrap">
+    <section class="vip-banner" aria-label="Who liked me">
+        <div>
+            <strong>💎 See Who Liked You</strong>
+            <span>VIP members can unlock admirers and message them directly.</span>
+        </div>
+        <a href="discover.html?tab=likes-you">Open VIP Likes</a>
+    </section>
 
-        ←
-
-    </button>
-
-    <h2>
-
-        🔔 Notifications
-
-    </h2>
-
-</div>
-
-<div
-
-id="notifications"
-
-class="notifications">
-
-</div>
+    <div id="notifications" class="notifications" aria-live="polite">
+        <div class="notif-state">Loading notifications...</div>
+    </div>
+</main>
 
 <script src="js/notifications.js"></script>
 
 </body>
-
 </html>

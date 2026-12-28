@@ -1,118 +1,731 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101729">
+<title>Messages | Global Connect</title>
 
-<title>Messages</title>
+<style>
+:root {
+    --navy: #101729;
+    --navy-soft: #182239;
+    --rose: #ed7896;
+    --rose-light: #fff0f4;
+    --gold: #e7bd70;
+    --text: #20283a;
+    --muted: #8790a2;
+    --white: #ffffff;
+    --border: #edf0f5;
+    --bg: #f7f8fc;
+    --green: #36bd87;
+    --shadow: 0 12px 35px rgba(25,35,58,.07);
+}
 
-<link rel="stylesheet" href="css/common.css">
-<link rel="stylesheet" href="css/messages.css">
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
 
+body {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    padding-bottom: 100px;
+}
+
+button, input {
+    font: inherit;
+}
+
+.top-bar {
+    background: var(--navy);
+    color: white;
+    padding: 30px max(calc((100% - 1050px)/2), 22px) 27px;
+    position: relative;
+    overflow: hidden;
+}
+
+.top-bar::after {
+    content: "";
+    position: absolute;
+    width: 230px;
+    height: 230px;
+    border-radius: 50%;
+    right: -75px;
+    top: -130px;
+    background: rgba(231,189,112,.10);
+}
+
+.header-content {
+    max-width: 1050px;
+    margin: auto;
+    position: relative;
+    z-index: 1;
+}
+
+.header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+}
+
+.brand-label {
+    color: var(--gold);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+}
+
+.messages-title {
+    font-size: clamp(25px, 4vw, 34px);
+    font-weight: 800;
+    letter-spacing: -.8px;
+}
+
+.messages-subtitle {
+    margin-top: 8px;
+    color: #b8c1d1;
+    font-size: 14px;
+}
+
+.header-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 17px;
+    display: grid;
+    place-items: center;
+    background: rgba(255,255,255,.09);
+    border: 1px solid rgba(255,255,255,.12);
+    font-size: 23px;
+}
+
+.search-area {
+    margin-top: 25px;
+    position: relative;
+}
+
+.search-area span {
+    position: absolute;
+    left: 17px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 17px;
+    opacity: .7;
+}
+
+#search {
+    width: 100%;
+    height: 52px;
+    border-radius: 15px;
+    border: 1px solid rgba(255,255,255,.12);
+    background: rgba(255,255,255,.10);
+    color: white;
+    outline: none;
+    padding: 0 17px 0 47px;
+    font-size: 14px;
+    transition: .2s;
+}
+
+#search::placeholder {
+    color: #b9c1d0;
+}
+
+#search:focus {
+    border-color: var(--gold);
+    background: rgba(255,255,255,.14);
+}
+
+.page-content {
+    max-width: 1050px;
+    margin: 30px auto;
+    padding: 0 22px;
+}
+
+.section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 17px;
+}
+
+.section-heading h2 {
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.section-heading p {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 4px;
+}
+
+.conversation-count {
+    font-size: 12px;
+    font-weight: 700;
+    color: #b65e7a;
+    background: var(--rose-light);
+    border-radius: 20px;
+    padding: 7px 12px;
+}
+
+.chat-list {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+}
+
+.chat-card {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 19px;
+    padding: 17px;
+    cursor: pointer;
+    transition: transform .2s, box-shadow .2s, border-color .2s;
+    box-shadow: 0 3px 12px rgba(25,35,58,.025);
+}
+
+.chat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+    border-color: #f2cbd6;
+}
+
+.chat-avatar {
+    width: 59px;
+    height: 59px;
+    min-width: 59px;
+    position: relative;
+}
+
+.chat-avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 19px;
+    object-fit: cover;
+    background: #f3e8ed;
+}
+
+.chat-online {
+    position: absolute;
+    width: 13px;
+    height: 13px;
+    border: 3px solid white;
+    background: var(--green);
+    border-radius: 50%;
+    bottom: -2px;
+    right: -2px;
+}
+
+.chat-info {
+    min-width: 0;
+    flex: 1;
+}
+
+.chat-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.chat-name {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.chat-time {
+    color: var(--muted);
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.chat-message {
+    color: #858da0;
+    font-size: 13px;
+    line-height: 1.45;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.chat-message.unread-message {
+    color: #3a4356;
+    font-weight: 700;
+}
+
+.unread {
+    min-width: 23px;
+    height: 23px;
+    padding: 0 6px;
+    border-radius: 20px;
+    background: var(--rose);
+    color: white;
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.empty-chat {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 55px 22px;
+    text-align: center;
+    box-shadow: var(--shadow);
+}
+
+.empty-icon {
+    width: 82px;
+    height: 82px;
+    border-radius: 27px;
+    display: grid;
+    place-items: center;
+    margin: 0 auto 20px;
+    font-size: 35px;
+    background: var(--rose-light);
+}
+
+.empty-chat h2 {
+    font-size: 20px;
+    margin-bottom: 9px;
+}
+
+.empty-chat p {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.7;
+    max-width: 330px;
+    margin: auto;
+}
+
+.empty-action {
+    display: inline-block;
+    margin-top: 22px;
+    padding: 12px 21px;
+    border-radius: 13px;
+    background: var(--navy);
+    color: white;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.state-message {
+    background: white;
+    border: 1px solid var(--border);
+    padding: 25px;
+    text-align: center;
+    border-radius: 18px;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.state-message button {
+    border: 0;
+    background: var(--navy);
+    color: white;
+    padding: 10px 17px;
+    border-radius: 10px;
+    margin-top: 13px;
+    cursor: pointer;
+}
+
+.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    z-index: 20;
+    background: rgba(255,255,255,.97);
+    backdrop-filter: blur(15px);
+    border-top: 1px solid #eceef3;
+    display: flex;
+    justify-content: center;
+    padding: 10px 8px calc(10px + env(safe-area-inset-bottom));
+}
+
+.bottom-nav a {
+    flex: 1;
+    max-width: 150px;
+    text-align: center;
+    text-decoration: none;
+    color: #9ba2b0;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 4px 2px;
+    transition: .2s;
+}
+
+.bottom-nav a span {
+    display: block;
+    font-size: 20px;
+    margin-bottom: 5px;
+}
+
+.bottom-nav a.active {
+    color: #d96788;
+}
+
+.toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translate(-50%, -15px);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 100;
+    background: var(--navy);
+    color: white;
+    padding: 12px 20px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: var(--shadow);
+    transition: .25s;
+}
+
+.toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+@media (max-width: 600px) {
+    .top-bar {
+        padding: 25px 19px 23px;
+    }
+
+    .page-content {
+        padding: 0 14px;
+        margin-top: 23px;
+    }
+
+    .chat-card {
+        padding: 13px;
+        gap: 12px;
+        border-radius: 16px;
+    }
+
+    .chat-avatar {
+        width: 53px;
+        height: 53px;
+        min-width: 53px;
+    }
+
+    .chat-avatar img {
+        border-radius: 16px;
+    }
+
+    .chat-name {
+        font-size: 14px;
+    }
+
+    .chat-message {
+        font-size: 12px;
+    }
+
+    .header-icon {
+        width: 45px;
+        height: 45px;
+        border-radius: 14px;
+    }
+}
+</style>
+<script src="js/config.js"></script>
 </head>
-
-<div id="toast" class="toast"></div>
 
 <body>
 
-<!-- TOP BAR -->
+<div id="toast" class="toast"></div>
 
-<!-- TOP BAR -->
-
-<div class="top-bar">
-
-    <h1 class="messages-title">
-
-        💬 Messages
-
-    </h1>
-
-    <div class="search-area">
-
-        <input
-
-            type="text"
-
-            id="search"
-
-            placeholder="🔍 Search conversations...">
-
-    </div>
-
-</div>
-
-<!-- CHAT LIST -->
-
-<div id="chatList" class="chat-list">
-
-    <div class="empty-chat">
-
-        <div class="empty-icon">
-            💬
+<header class="top-bar">
+    <div class="header-content">
+        <div class="header-top">
+            <div>
+                <div class="brand-label">GLOBAL CONNECT</div>
+                <h1 class="messages-title">Your Messages 💬</h1>
+                <p class="messages-subtitle">Every beautiful connection starts with a conversation.</p>
+            </div>
+            <div class="header-icon">✉</div>
         </div>
 
-        <h2>No Conversations Yet</h2>
+        <div class="search-area">
+            <span>⌕</span>
+            <input type="search" id="search" placeholder="Search conversations..." autocomplete="off">
+        </div>
+    </div>
+</header>
 
-        <p>
-            When you match with someone,
-            your conversations will appear here.
-        </p>
-
+<main class="page-content">
+    <div class="section-heading">
+        <div>
+            <h2>Conversations</h2>
+            <p>Stay close to the people who matter.</p>
+        </div>
+        <div class="conversation-count" id="conversationCount">0 chats</div>
     </div>
 
-</div>
-
-<!-- BOTTOM NAV -->
+    <div id="chatList" class="chat-list">
+        <div class="state-message">Loading your conversations...</div>
+    </div>
+</main>
 
 <nav class="bottom-nav">
-
-<a href="discover.html">
-
-<div>🏠</div>
-
-<small>Discover</small>
-
-</a>
-
-<a href="mymatches.html">
-
-<div>❤️</div>
-
-<small>Matches</small>
-
-</a>
-
-<a href="helpdesk.html">
-
-<div>🛟</div>
-
-<small>Help</small>
-
-</a>
-
-<a href="messages.html" class="active">
-
-<div>💬</div>
-
-<small>Messages</small>
-
-</a>
-
-<a href="profile.html">
-
-<div>👤</div>
-
-<small>Profile</small>
-
-</a>
-
+    <a href="discover.html"><span>♡</span>Discover</a>
+    <a href="mymatches.html"><span>💞</span>Matches</a>
+    <a href="helpdesk.html"><span>✦</span>Help</a>
+    <a href="messages.html" class="active"><span>✉</span>Messages</a>
+    <a href="profile.html"><span>♙</span>Profile</a>
 </nav>
 
-<script src="js/common.js"></script>
-<script src="js/messages.js"></script>
+<script>
+const API = window.GC_API_BASE;
+const userId = localStorage.getItem("userId");
+const token = localStorage.getItem("access_token");
+
+const chatList = document.getElementById("chatList");
+const searchInput = document.getElementById("search");
+const conversationCount = document.getElementById("conversationCount");
+
+let allChats = [];
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[char]);
+}
+
+function showToast(message) {
+    const toast = document.getElementById("toast");
+    toast.textContent = message;
+    toast.classList.add("show");
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => toast.classList.remove("show"), 2800);
+}
+
+function imageURL(path) {
+    if (!path) return "";
+    if (/^https?:\/\//i.test(path)) return path;
+    return API + (path.startsWith("/") ? path : "/" + path);
+}
+
+function normalizeChat(raw) {
+    const id = raw.otherUserId ?? raw.other_user_id ?? raw._id ?? raw.id ?? "";
+    const fullName = raw.fullName ?? raw.full_name ?? "Global Connect Member";
+    const lastMessage = raw.lastMessage ?? raw.last_message ?? "Start chatting...";
+    const profilePicture = raw.profilePicture ?? raw.profile_picture ?? "";
+    const unread = Math.max(0, Number(raw.unread ?? raw.unreadCount ?? raw.unread_count ?? 0) || 0);
+    const time = raw.time ?? raw.lastMessageAt ?? raw.last_message_at ?? raw.updatedAt ?? raw.updated_at ?? "";
+    const online = Boolean(raw.online ?? raw.isOnline ?? raw.is_online);
+    const seen = Boolean(raw.seen ?? raw.isSeen ?? raw.is_seen);
+
+    return { id: String(id), fullName, lastMessage, profilePicture, unread, time, online, seen };
+}
+
+function getFilteredChats() {
+    const query = searchInput.value.trim().toLowerCase();
+    if (!query) return allChats;
+
+    return allChats.filter(chat =>
+        chat.fullName.toLowerCase().includes(query) ||
+        chat.lastMessage.toLowerCase().includes(query)
+    );
+}
+
+async function loadChats({ silent = false } = {}) {
+    if (!userId || !token) {
+        chatList.innerHTML = `
+            <div class="state-message">
+                Please log in to view your conversations.
+                <br><a href="login.html" class="empty-action">Go to Login</a>
+            </div>`;
+        conversationCount.textContent = "0 chats";
+        return;
+    }
+
+    if (!silent) {
+        chatList.innerHTML = `<div class="state-message">Loading your conversations...</div>`;
+    }
+
+    try {
+        const res = await fetch(`${API}/api/messages-list/${encodeURIComponent(userId)}`, {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+
+        if (res.status === 401) {
+            localStorage.removeItem("access_token");
+            window.location.href = "login.html";
+            return;
+        }
+
+        if (!res.ok) {
+            throw new Error("Unable to load conversations.");
+        }
+
+        const payload = await res.json();
+        const rawList = Array.isArray(payload)
+            ? payload
+            : (payload.conversations || payload.chats || payload.data || []);
+
+        if (!Array.isArray(rawList)) {
+            throw new Error("Unexpected conversations response.");
+        }
+
+        allChats = rawList.map(normalizeChat).filter(chat => chat.id);
+        renderFilteredChats();
+
+    } catch (err) {
+        console.error("Messages error:", err);
+        if (silent) return;
+
+        chatList.innerHTML = `
+            <div class="state-message">
+                We couldn't load your conversations right now.
+                <br>
+                <button type="button" onclick="loadChats()">Try Again</button>
+            </div>`;
+    }
+}
+
+function renderFilteredChats() {
+    const query = searchInput.value.trim();
+    const filtered = getFilteredChats();
+
+    if (query && filtered.length === 0) {
+        chatList.innerHTML = `
+            <div class="state-message">
+                No conversations found for "${escapeHTML(query)}".
+            </div>`;
+        conversationCount.textContent = "0 results";
+        return;
+    }
+
+    renderChats(filtered);
+}
+
+function renderChats(chats) {
+    conversationCount.textContent = `${chats.length} ${chats.length === 1 ? "chat" : "chats"}`;
+
+    if (!chats.length) {
+        chatList.innerHTML = `
+            <div class="empty-chat">
+                <div class="empty-icon">💬</div>
+                <h2>No Conversations Yet</h2>
+                <p>
+                    Your next beautiful connection could be just around the corner.
+                    When you start chatting with someone, your conversations will appear here.
+                </p>
+                <a href="discover.html" class="empty-action">Discover People</a>
+            </div>`;
+        return;
+    }
+
+    chatList.innerHTML = chats.map(chat => {
+        const name = escapeHTML(chat.fullName);
+        const preview = escapeHTML(chat.lastMessage);
+        const time = escapeHTML(formatTime(chat.time));
+        const fallbackAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(chat.fullName)}&background=f4dce5&color=71394d`;
+        const photo = chat.profilePicture ? imageURL(chat.profilePicture) : fallbackAvatar;
+
+        const messageStatus = chat.seen ? "✓✓" : "✓";
+        const messageClass = chat.unread > 0 ? "unread-message" : "";
+
+        return `
+            <div class="chat-card" role="button" tabindex="0"
+                 data-chat-id="${escapeHTML(chat.id)}">
+
+                <div class="chat-avatar">
+                    <img src="${escapeHTML(photo)}" alt="${name}"
+                         data-fallback="${escapeHTML(fallbackAvatar)}">
+                    ${chat.online ? '<div class="chat-online"></div>' : ''}
+                </div>
+
+                <div class="chat-info">
+                    <div class="chat-top">
+                        <div class="chat-name">${name}</div>
+                        <div class="chat-time">${time}</div>
+                    </div>
+                    <div class="chat-message ${messageClass}">
+                        ${messageStatus} ${preview}
+                    </div>
+                </div>
+
+                ${chat.unread > 0 ? `<div class="unread">${chat.unread > 99 ? "99+" : chat.unread}</div>` : ""}
+            </div>
+        `;
+    }).join("");
+
+    chatList.querySelectorAll(".chat-avatar img").forEach(img => {
+        img.addEventListener("error", () => {
+            if (img.dataset.fallback && img.src !== img.dataset.fallback) {
+                img.src = img.dataset.fallback;
+            }
+        }, { once: true });
+    });
+
+    chatList.querySelectorAll(".chat-card").forEach(card => {
+        const targetId = card.dataset.chatId;
+        card.addEventListener("click", () => openChat(targetId));
+        card.addEventListener("keydown", event => {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                openChat(targetId);
+            }
+        });
+    });
+}
+
+function openChat(id) {
+    if (!id) return;
+    window.location.href = `chat.html?id=${encodeURIComponent(id)}`;
+}
+
+function formatTime(date) {
+    if (!date) return "";
+
+    const d = new Date(date);
+    if (Number.isNaN(d.getTime())) return "";
+
+    const now = new Date();
+    const diff = Math.max(0, (now - d) / 1000);
+
+    if (diff < 60) return "Now";
+    if (diff < 3600) return Math.floor(diff / 60) + "m";
+    if (diff < 86400) return Math.floor(diff / 3600) + "h";
+
+    return d.toLocaleDateString([], {
+        day: "numeric",
+        month: "short"
+    });
+}
+
+searchInput.addEventListener("input", renderFilteredChats);
+
+loadChats();
+
+setInterval(() => {
+    if (document.visibilityState === "visible") {
+        loadChats({ silent: true });
+    }
+}, 10000);
+</script>
 
 </body>
-
 </html>

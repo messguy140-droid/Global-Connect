@@ -1,78 +1,185 @@
-const API = "https://global-connect-api.onrender.com";
+const API = window.GC_API_BASE;
 
 const userId = localStorage.getItem("userId");
+const token = localStorage.getItem("access_token");
+
+const authHeaders = {
+    "Content-Type": "application/json",
+    "Authorization": `Bearer ${token}`
+};
+
 
 const grid = document.querySelector(".discover-grid");
 
-loadUsers();
+// =====================================
+// DISCOVER FILTERS
+// =====================================
 
-async function loadUsers() {
+function getDiscoverFilters() {
+    return {
+        gender: document.getElementById("genderFilter")?.value || "",
+        country: document.getElementById("countryFilter")?.value || "",
+        minAge: document.getElementById("minAgeFilter")?.value || "",
+        maxAge: document.getElementById("maxAgeFilter")?.value || ""
+    };
+}
+
+// =====================================
+// LOAD DISCOVER MEMBERS
+// =====================================
+
+async function loadUsers(filters = getDiscoverFilters()) {
     try {
-        const res = await fetch(`${API}/api/discover/${userId}`);
-        const users = await res.json();
+        if (!token) {
+            alert("Your session has expired. Please log in again.");
+            window.location.href = "login.html";
+            return;
+        }
+
+        const params = new URLSearchParams();
+
+        if (filters.gender) params.set("gender", filters.gender);
+        if (filters.country) params.set("country", filters.country);
+        if (filters.minAge) params.set("minAge", filters.minAge);
+        if (filters.maxAge) params.set("maxAge", filters.maxAge);
+
+        const queryString = params.toString();
+
+        const url = queryString
+            ? `${API}/api/discover?${queryString}`
+            : `${API}/api/discover`;
+
+        const res = await fetch(url, {
+            method: "GET",
+            headers: authHeaders
+        });
+
+        const result = await res.json();
+
+        if (!res.ok || !result.success) {
+            throw new Error(result.message || "Failed to load people.");
+        }
+
+        const users = result.users || [];
+
+        if (!grid) return;
 
         grid.innerHTML = "";
 
+        if (users.length === 0) {
+            grid.innerHTML = `
+                <div class="empty-posts">
+                    <h2>No people found</h2>
+                    <p>Try changing your Discover filters.</p>
+                </div>
+            `;
+            return;
+        }
+
         users.forEach(user => {
-            const photo = user.profilePicture
-                ? API + user.profilePicture
-                : `https://ui-avatars.com/api/?name=${encodeURIComponent(user.fullName)}&background=ff4d6d&color=fff`;
+            const id = user.id;
+            const fullName = user.full_name || "Member";
+
+            const photo = user.profile_picture
+                ? user.profile_picture
+                : `https://ui-avatars.com/api/?name=${encodeURIComponent(fullName)}&background=ff4d6d&color=fff`;
 
             const badge =
-                user.membership === "Premium"
+                user.membership?.toLowerCase() === "premium"
                 ? "💎 Premium"
                 : "🆓 Free";
 
             const verified =
-                user.verificationStatus === "Verified"
+                user.verification_status?.toLowerCase() === "verified"
                 ? "<span style='color:#1DA1F2;'>✔</span>"
                 : "";
 
             grid.innerHTML += `
-            <div class="profile-card">
-                <img
-                    class="profile-photo"
-                    src="${photo}"
-                    alt="${user.fullName}"
-                >
-                <div class="profile-overlay">
-                    <div class="top-badges">
-                        <span class="member-badge">
-                            ${badge}
-                        </span>
-                        <span class="online-dot"></span>
+                <div class="profile-card">
+                    <img
+                        class="profile-photo"
+                        src="${photo}"
+                        alt="${fullName}"
+                    >
+
+                    <div class="profile-overlay">
+                        <div class="top-badges">
+                            <span class="member-badge">${badge}</span>
+                            <span class="online-dot"></span>
+                        </div>
+
+                        <div class="bottom-info">
+                            <h3>
+                                ${fullName}, ${user.age || ""}
+                                ${verified}
+                            </h3>
+
+                            <p>🌍 ${user.country || "Unknown"}</p>
+                        </div>
                     </div>
-                    <div class="bottom-info">
-                        <h3>
-                            ${user.fullName}, ${user.age}
-                            ${verified}
-                        </h3>
-                        <p>
-                            🌍 ${user.country || "Unknown"}
-                        </p>
+
+                    <div class="card-buttons">
+                        <button
+                            class="like-btn"
+                            onclick="likeUser('${id}',this)">
+                            ❤️
+                        </button>
+
+                        <button
+                            class="view-btn"
+                            onclick="viewProfile('${id}')">
+                            👀
+                        </button>
                     </div>
                 </div>
-                <div class="card-buttons">
-                    <button
-                        class="like-btn"
-                        onclick="likeUser('${user._id}',this)">
-                        ❤️
-                    </button>
-                    <button
-                        class="view-btn"
-                        onclick="viewProfile('${user._id}')">
-                        👀
-                    </button>
-                </div>
-            </div>
             `;
         });
-    }
-    catch (err) {
-        console.log(err);
-        alert("Unable to load users.");
+
+    } catch (err) {
+        console.error("Discover loading error:", err);
+
+        if (grid) {
+            grid.innerHTML = `
+                <div class="empty-posts">
+                    <h2>Unable to load people</h2>
+                    <p>${err.message}</p>
+                </div>
+            `;
+        }
     }
 }
+
+// =====================================
+// APPLY AND RESET FILTERS
+// =====================================
+
+function applyDiscoverFilters() {
+    loadUsers(getDiscoverFilters());
+}
+
+function resetDiscoverFilters() {
+    const gender = document.getElementById("genderFilter");
+    const country = document.getElementById("countryFilter");
+    const minAge = document.getElementById("minAgeFilter");
+    const maxAge = document.getElementById("maxAgeFilter");
+
+    if (gender) gender.value = "";
+    if (country) country.value = "";
+    if (minAge) minAge.value = "";
+    if (maxAge) maxAge.value = "";
+
+    loadUsers();
+}
+
+// Connect filter buttons
+document.getElementById("applyDiscoverFilters")
+    ?.addEventListener("click", applyDiscoverFilters);
+
+document.getElementById("resetDiscoverFilters")
+    ?.addEventListener("click", resetDiscoverFilters);
+
+// Initial loading
+loadUsers();
 
 async function likeUser(id, btn){
     try{
@@ -266,30 +373,38 @@ function showToast(message){
 // DISCOVER TABS
 // ============================
 
-function showTab(tab){
 
-    document.getElementById("peopleTab").style.display="none";
+function showTab(tab, clickedButton = null) {
+    const allowedTabs = ["people", "stories", "posts", "events"];
 
-    document.getElementById("storiesTab").style.display="none";
+    if (!allowedTabs.includes(tab)) {
+        tab = "people";
+    }
 
-    document.getElementById("postsTab").style.display="none";
+    allowedTabs.forEach(name => {
+        const section = document.getElementById(name + "Tab");
 
-    document.getElementById("eventsTab").style.display="none";
+        if (section) {
+            section.style.display = name === tab ? "block" : "none";
+        }
+    });
 
-    document.getElementById(tab+"Tab").style.display="block";
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.remove("active");
+    });
 
-    if(tab==="events"){
+    const activeButton = clickedButton ||
+        document.querySelector(`.tab-btn[onclick*="showTab('${tab}')"]`);
 
-         loadEvents();
+    if (activeButton) {
+        activeButton.classList.add("active");
+    }
 
-    }     
-
-    document.querySelectorAll(".tab-btn")
-    .forEach(btn=>btn.classList.remove("active"));
-
-    event.target.classList.add("active");
-
+    if (tab === "events") {
+        loadEvents();
+    }
 }
+
 
 let selectedPostImage = null;
 
@@ -1476,43 +1591,44 @@ function closeStory(){
 loadNotificationCount();
 setInterval(loadNotificationCount,10000);
 
-async function loadNotificationCount(){
 
-    try{
 
+async function loadNotificationCount() {
+    try {
         const res = await fetch(
-
-            `${API}/api/notifications/${userId}`
-
+            `${API}/api/notifications/${userId}`,
+            { headers: authHeaders }
         );
 
-        const notifications = await res.json();
+        if (!res.ok) {
+            throw new Error("Unable to load notifications.");
+        }
+
+        const payload = await res.json();
+        const notifications = Array.isArray(payload)
+            ? payload
+            : (payload.notifications || []);
+
+        const unreadCount = notifications.filter(
+            notification => notification.is_read === false
+        ).length;
 
         const badge = document.getElementById("notificationBadge");
 
-        if(notifications.length > 0){
+        if (!badge) return;
 
-            badge.innerHTML = notifications.length;
-
+        if (unreadCount > 0) {
+            badge.innerHTML = unreadCount;
             badge.style.display = "flex";
-
-        }
-
-        else{
-
+        } else {
             badge.style.display = "none";
-
         }
 
+    } catch (err) {
+        console.error("Notification count error:", err);
     }
-
-    catch(err){
-
-        console.log(err);
-
-    }
-
 }
+
 
 function openNotifications(){
 
@@ -1536,4 +1652,16 @@ function buyTicket(eventName){
 
     );
 
+}
+
+
+// =====================================
+// OPEN TAB FROM NOTIFICATION LINK
+// =====================================
+
+const discoverParams = new URLSearchParams(window.location.search);
+const requestedTab = discoverParams.get("tab");
+
+if (requestedTab === "events") {
+    showTab("events");
 }

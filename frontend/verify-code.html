@@ -1,59 +1,41 @@
 <!DOCTYPE html>
-
 <html lang="en">
-
 <head>
-
-<meta charset="UTF-8">
-
-<meta name="viewport"
-content="width=device-width, initial-scale=1.0">
-
-<title>Verify Code</title>
-
-<link rel="stylesheet" href="css/common.css">
-<link rel="stylesheet" href="css/forgot.css">
-
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#08111f">
+    <title>Verify Email | Global Love Connect</title>
+    <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/forgot.css">
+<script src="js/config.js"></script>
 </head>
-
 <body>
 
 <div class="forgot-container">
+    <div class="forgot-card">
+        <h1>📧 Verify Your Email</h1>
 
-<div class="forgot-card">
+        <p>Welcome to Global Love Connect ❤️</p>
+        <p>Enter the 8-digit verification code sent to your email.</p>
 
-<h1>📧 Verify Code</h1>
+        <input
+            type="text"
+            id="signupCode"
+            maxlength="8"
+            inputmode="numeric"
+            pattern="[0-9]{8}"
+            autocomplete="one-time-code"
+            placeholder="12345678">
 
-<p>
+        <button id="confirmSignupBtn" type="button">Verify Email</button>
 
-Enter the 6-digit code we sent to your email.
+        <p id="verifyMessage"></p>
 
-</p>
-
-<input
-type="text"
-id="code"
-maxlength="6"
-placeholder="123456">
-
-<button id="verifyBtn">
-
-Verify Code
-
-</button>
-
-<a href="forgot.html">
-
-← Back
-
-</a>
-
+        <a href="index.html">Back to registration</a>
+    </div>
 </div>
 
-</div>
-
-<script src="js/verify-code.js"></script>
+<script src="js/confirm-email.js"></script>
 
 </body>
-
 </html>
