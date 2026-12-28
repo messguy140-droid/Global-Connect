@@ -24,3 +24,6 @@ node_modules/
 
 # Local backup folders
 frontend-backup-before-api-config/
+
+node_modules/
+backend/node_modules/
