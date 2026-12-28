@@ -1,4 +1,4 @@
-const API = "http://localhost:3000";
+const API = window.GC_API_BASE;
 
 const userId = localStorage.getItem("userId");
 

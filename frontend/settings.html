@@ -2,251 +2,258 @@
 <html lang="en">
 
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<meta charset="UTF-8">
+    <title>Settings | Global Connect</title>
 
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
-<title>Settings</title>
+        body {
+            min-height: 100vh;
+            background: #0b1020;
+            color: #f5f5f5;
+            font-family: Arial, Helvetica, sans-serif;
+            padding: 25px 15px;
+        }
 
-<link rel="stylesheet" href="css/settings.css">
+        .settings-container {
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+        }
 
+        .settings-header {
+            margin-bottom: 28px;
+        }
+
+        .settings-header h1 {
+            font-size: 27px;
+            color: #ffffff;
+            margin-bottom: 9px;
+        }
+
+        .settings-header p {
+            color: #a7afc2;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .settings-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .setting-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            padding: 18px;
+            background: #151d32;
+            border: 1px solid #26314b;
+            border-radius: 13px;
+            cursor: pointer;
+            transition: 0.2s ease;
+        }
+
+        .setting-item:hover {
+            background: #1c2740;
+            border-color: #c5a04a;
+            transform: translateY(-2px);
+        }
+
+        .setting-item h3 {
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .setting-item p {
+            color: #9ba6bd;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .setting-item span {
+            color: #c5a04a;
+            font-size: 27px;
+            flex-shrink: 0;
+        }
+
+        .setting-item.danger {
+            border-color: #63313b;
+            background: #241721;
+        }
+
+        .setting-item.danger h3 {
+            color: #ff777f;
+        }
+
+        .setting-item.danger span {
+            color: #ff777f;
+        }
+
+        .setting-item.danger:hover {
+            background: #321b27;
+            border-color: #ff777f;
+        }
+
+        .settings-footer {
+            text-align: center;
+            margin-top: 35px;
+            padding: 25px 10px;
+            border-top: 1px solid #26314b;
+        }
+
+        .settings-footer h3 {
+            color: #c5a04a;
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+
+        .settings-footer p {
+            color: #8994aa;
+            font-size: 12px;
+            line-height: 1.8;
+        }
+
+        .loader-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(11, 16, 32, 0.95);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .loader-spinner {
+            width: 42px;
+            height: 42px;
+            border: 4px solid #34405b;
+            border-top-color: #c5a04a;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 20px 12px;
+            }
+
+            .settings-header h1 {
+                font-size: 24px;
+            }
+
+            .setting-item {
+                padding: 16px 14px;
+            }
+        }
+    </style>
+<script src="js/config.js"></script>
 </head>
-
-<div id="loader" class="loader-overlay">
-
-    <div class="loader-spinner"></div>
-
-</div>
 
 <body>
 
-<div class="settings-container">
-
-<div class="settings-header">
-
-<h1>⚙️ Settings</h1>
-
-<p>
-
-Manage your account and Global Connect.
-
-</p>
-
-</div>
-
-<div class="settings-list">
-
-<div class="setting-item" id="vipBtn">
-
-<div>
-
-<h3>⭐ Become VIP</h3>
-
-<p>
-
-Unlock premium features.
-
-</p>
-
-</div>
-
-<span>›</span>
-
-</div>
-
-<div class="setting-item" id="reportBtn">
-
-<div>
-
-<h3>🚩 Report a Problem</h3>
-
-<p>
-
-Report bugs or suspicious members.
-
-</p>
-
-</div>
-
-<span>›</span>
-
-</div>
-
-<div class="setting-item" id="faqBtn">
-
-<div>
-
-<h3>❓ FAQ</h3>
-
-<p>
-
-Frequently asked questions.
-
-</p>
-
-</div>
-
-<span>›</span>
-
-</div>
-
-<div class="setting-item" id="contactBtn">
-
-<div>
-
-<h3>📞 Contact Us</h3>
-
-<p>
-
-Talk to our support team.
-
-</p>
-
-</div>
-
-<span>›</span>
-
-</div>
-
-<div class="setting-item" id="privacyBtn">
-
-<div>
-
-<h3>📜 Privacy Policy</h3>
-
-<p>
-
-Learn how we protect your data.
-
-</p>
-
-</div>
-
-<span>›</span>
-
-</div>
-
-<div class="setting-item" id="termsBtn">
-
-<div>
-
-<h3>📄 Terms & Conditions</h3>
-
-<p>
-
-Read our platform rules.
-
-</p>
-
-</div>
-
-<span>›</span>
-
-</div>
-
-<div class="setting-item" id="aboutBtn">
-
-<div>
-
-<h3>ℹ️ About Global Connect</h3>
-
-<p>
-
-Version, developer and app information.
-
-</p>
-
-</div>
-
-<span>›</span>
-
-</div>
-
-<div class="setting-item" id="websiteBtn">
-
-<div>
-
-<h3>🌐 Visit Website</h3>
-
-<p>
-
-Open the official Global Connect website.
-
-</p>
-
-</div>
-
-<span>›</span>
-
-</div>
-
-<div class="setting-item" id="logoutBtn">
-
-<div>
-
-<h3>🚪 Logout</h3>
-
-<p>
-
-Sign out of your account.
-
-</p>
-
-</div>
-
-<span>›</span>
-
-</div>
-
-<div class="setting-item danger" id="deleteAccountBtn">
-
-<div>
-
-<h3>🗑 Delete My Account</h3>
-
-<p>
-
-Permanently remove your account.
-
-</p>
-
-</div>
-
-<span>›</span>
-
-</div>
-
-</div>
-
-<div class="settings-footer">
-
-<h3>
-
-❤️ Global Connect
-
-</h3>
-
-<p>
-
-Version 1.0.0
-
-</p>
-
-<p>
-
-Made with ❤️ in Kenya
-
-Powered by Allan
-
-</p>
-
-</div>
-
-</div>
-
-<script src="js/settings.js"></script>
+    <div id="loader" class="loader-overlay">
+        <div class="loader-spinner"></div>
+    </div>
+
+    <main class="settings-container">
+
+        <header class="settings-header">
+            <h1>⚙️ Settings</h1>
+            <p>Manage your account and Global Connect.</p>
+        </header>
+
+        <section class="settings-list">
+
+            <div class="setting-item" id="reportBtn" role="button" tabindex="0">
+                <div>
+                    <h3>🚩 Report a Problem</h3>
+                    <p>Report bugs or suspicious members.</p>
+                </div>
+                <span>›</span>
+            </div>
+
+            <div class="setting-item" id="contactBtn" role="button" tabindex="0">
+                <div>
+                    <h3>📞 Contact Us</h3>
+                    <p>Get in touch with our support team.</p>
+                </div>
+                <span>›</span>
+            </div>
+
+            <div class="setting-item" id="privacyBtn" role="button" tabindex="0">
+                <div>
+                    <h3>📜 Privacy Policy</h3>
+                    <p>Learn how we protect your information.</p>
+                </div>
+                <span>›</span>
+            </div>
+
+            <div class="setting-item" id="termsBtn" role="button" tabindex="0">
+                <div>
+                    <h3>📄 Terms & Conditions</h3>
+                    <p>Read the rules for using our platform.</p>
+                </div>
+                <span>›</span>
+            </div>
+
+            <div class="setting-item" id="aboutBtn" role="button" tabindex="0">
+                <div>
+                    <h3>ℹ️ About Global Connect</h3>
+                    <p>Version, developer and app information.</p>
+                </div>
+                <span>›</span>
+            </div>
+
+            <div class="setting-item" id="logoutBtn" role="button" tabindex="0">
+                <div>
+                    <h3>🚪 Logout</h3>
+                    <p>Sign out of your account.</p>
+                </div>
+                <span>›</span>
+            </div>
+
+            <div class="setting-item danger" id="deleteAccountBtn" role="button" tabindex="0">
+                <div>
+                    <h3>🗑 Delete My Account</h3>
+                    <p>Permanently request removal of your account.</p>
+                </div>
+                <span>›</span>
+            </div>
+
+        </section>
+
+        <footer class="settings-footer">
+            <h3>Global Connect</h3>
+            <p>Version 1.0.0</p>
+            <p>
+                Made with care in Kenya<br>
+                Powered by Allan
+            </p>
+        </footer>
+
+    </main>
+
+    <script src="js/settings.js?v=2"></script>
 
 </body>
-
 </html>

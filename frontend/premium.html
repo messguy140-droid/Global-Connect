@@ -1,215 +1,521 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080f1d">
+<title>Premium Membership | Global Connect</title>
 
-<title>Global Connect VIP</title>
+<style>
+:root {
+    --bg:#080f1d;
+    --panel:#111e31;
+    --panel2:#16263d;
+    --gold:#e6bd70;
+    --rose:#ed8da5;
+    --text:#f5f6fa;
+    --muted:#9aa8bb;
+    --green:#48d6a0;
+    --border:rgba(255,255,255,.09);
+}
 
-<link rel="stylesheet" href="css/common.css">
-<link rel="stylesheet" href="css/premium.css">
+*{box-sizing:border-box;margin:0;padding:0}
 
+body{
+    min-height:100vh;
+    padding-bottom:100px;
+    background:
+        radial-gradient(circle at 10% 0%,rgba(237,141,165,.09),transparent 30%),
+        radial-gradient(circle at 90% 5%,rgba(230,189,112,.09),transparent 28%),
+        var(--bg);
+    color:var(--text);
+    font-family:Inter,"Segoe UI",Arial,sans-serif;
+}
+
+button{font:inherit;cursor:pointer}
+
+.top-bar{
+    height:72px;
+    padding:0 6%;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    background:rgba(8,15,29,.92);
+    border-bottom:1px solid var(--border);
+    position:sticky;
+    top:0;
+    z-index:10;
+    backdrop-filter:blur(15px);
+}
+
+.brand{
+    display:flex;
+    align-items:center;
+    gap:12px;
+}
+
+.brand-icon{
+    width:42px;
+    height:42px;
+    display:grid;
+    place-items:center;
+    background:rgba(230,189,112,.1);
+    border:1px solid rgba(230,189,112,.2);
+    border-radius:13px;
+    font-size:20px;
+}
+
+.top-bar h2{font-size:17px}
+.top-bar p{font-size:10px;color:var(--muted);margin-top:4px}
+
+#vipBadge{
+    padding:8px 13px;
+    border-radius:20px;
+    background:rgba(230,189,112,.1);
+    color:var(--gold);
+    border:1px solid rgba(230,189,112,.3);
+    font-size:10px;
+    font-weight:850;
+    letter-spacing:1px;
+}
+
+.container{
+    width:min(1000px,92%);
+    margin:35px auto;
+}
+
+.heading{text-align:center;margin-bottom:27px}
+
+.eyebrow{
+    color:var(--rose);
+    font-size:10px;
+    letter-spacing:2px;
+    font-weight:800;
+    margin-bottom:12px;
+}
+
+.heading h1{
+    font-size:clamp(27px,5vw,39px);
+    margin-bottom:10px;
+}
+
+.heading p{
+    color:var(--muted);
+    font-size:13px;
+    line-height:1.7;
+    max-width:550px;
+    margin:auto;
+}
+
+.vip-card{
+    position:relative;
+    overflow:hidden;
+    padding:35px 25px;
+    text-align:center;
+    border:1px solid rgba(230,189,112,.4);
+    border-radius:24px;
+    background:
+        radial-gradient(circle at 50% 0%,rgba(230,189,112,.2),transparent 55%),
+        linear-gradient(145deg,#182943,#101a2b);
+    box-shadow:0 18px 55px rgba(0,0,0,.2);
+    margin-bottom:24px;
+}
+
+.vip-card:before{
+    content:"";
+    position:absolute;
+    width:200px;
+    height:200px;
+    border:1px solid rgba(230,189,112,.1);
+    border-radius:50%;
+    right:-80px;
+    top:-100px;
+}
+
+.vip-crown{
+    font-size:43px;
+    margin-bottom:12px;
+}
+
+.vip-card h2{
+    color:var(--gold);
+    font-size:23px;
+    letter-spacing:2px;
+    margin-bottom:10px;
+}
+
+.vip-card .description{
+    color:#c1ccda;
+    font-size:13px;
+    line-height:1.6;
+}
+
+.price{
+    margin:23px 0 8px;
+    font-size:39px;
+    font-weight:850;
+    color:var(--text);
+}
+
+.price small{
+    font-size:14px;
+    color:var(--muted);
+    font-weight:500;
+}
+
+.price-note{
+    font-size:11px;
+    color:var(--muted);
+}
+
+.vip-benefit-label{
+    color:var(--gold);
+    font-size:10px;
+    letter-spacing:1.8px;
+    font-weight:800;
+    text-align:center;
+    margin:31px 0 16px;
+}
+
+.benefits-grid{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:14px;
+}
+
+.benefit{
+    background:linear-gradient(145deg,#14243a,#101b2d);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:19px;
+    display:flex;
+    gap:13px;
+    align-items:flex-start;
+    min-height:112px;
+}
+
+.benefit-icon{
+    width:39px;
+    height:39px;
+    flex-shrink:0;
+    display:grid;
+    place-items:center;
+    background:rgba(230,189,112,.1);
+    border-radius:12px;
+    font-size:19px;
+}
+
+.benefit h3{
+    font-size:13px;
+    margin:2px 0 7px;
+}
+
+.benefit p{
+    color:var(--muted);
+    font-size:11px;
+    line-height:1.6;
+}
+
+.payment-card{
+    background:linear-gradient(145deg,#14243a,#101a2b);
+    border:1px solid var(--border);
+    border-radius:20px;
+    padding:24px;
+    margin-top:25px;
+    text-align:center;
+}
+
+.payment-card h2{
+    font-size:18px;
+    margin-bottom:9px;
+}
+
+.payment-card > p{
+    color:var(--muted);
+    font-size:12px;
+    line-height:1.6;
+    margin-bottom:19px;
+}
+
+.payment-method{
+    width:100%;
+    max-width:390px;
+    margin:auto;
+    display:flex;
+    align-items:center;
+    gap:13px;
+    text-align:left;
+    padding:15px;
+    border:1px solid rgba(72,214,160,.25);
+    background:rgba(72,214,160,.06);
+    border-radius:13px;
+}
+
+.payment-logo{
+    width:42px;
+    height:42px;
+    display:grid;
+    place-items:center;
+    border-radius:11px;
+    background:#fff;
+    color:#0b7654;
+    font-weight:900;
+    font-size:12px;
+}
+
+.payment-method strong{font-size:13px}
+.payment-method small{
+    display:block;
+    color:var(--muted);
+    font-size:10px;
+    margin-top:4px;
+}
+
+.saveBtn{
+    width:100%;
+    max-width:390px;
+    display:block;
+    margin:18px auto 0;
+    padding:15px;
+    border:0;
+    border-radius:12px;
+    background:linear-gradient(135deg,#e6bd70,#f0d49b);
+    color:#172033;
+    font-weight:900;
+    font-size:12px;
+    letter-spacing:.6px;
+    box-shadow:0 8px 25px rgba(230,189,112,.13);
+}
+
+.saveBtn:hover{filter:brightness(1.07)}
+.saveBtn:disabled{opacity:.6;cursor:not-allowed}
+
+.secure-note{
+    margin-top:13px;
+    color:var(--muted);
+    font-size:10px;
+    line-height:1.6;
+}
+
+.status-card{
+    margin-top:22px;
+    padding:19px;
+    background:rgba(17,30,49,.8);
+    border:1px solid var(--border);
+    border-radius:16px;
+    text-align:center;
+}
+
+.status-card h3{font-size:14px;margin-bottom:8px}
+#vipPlan{color:var(--gold);font-size:17px;font-weight:800}
+#vipExpiry{color:var(--muted);font-size:11px;margin-top:7px}
+
+.footer-note{
+    text-align:center;
+    color:var(--muted);
+    font-size:10px;
+    line-height:1.7;
+    margin-top:24px;
+}
+
+.bottom-nav{
+    position:fixed;
+    bottom:0;
+    left:0;
+    width:100%;
+    min-height:70px;
+    padding:9px 3%;
+    display:flex;
+    align-items:center;
+    justify-content:space-around;
+    background:rgba(9,17,31,.97);
+    border-top:1px solid var(--border);
+    backdrop-filter:blur(15px);
+    z-index:20;
+}
+
+.bottom-nav a{
+    color:var(--muted);
+    text-decoration:none;
+    text-align:center;
+    min-width:55px;
+    font-size:19px;
+}
+
+.bottom-nav a.active{color:var(--gold)}
+.bottom-nav small{display:block;font-size:10px;margin-top:4px}
+
+@media(max-width:600px){
+    .top-bar{padding:0 4%}
+    .container{margin:25px auto}
+    .benefits-grid{grid-template-columns:1fr}
+    .vip-card{padding:29px 17px}
+    .benefit{min-height:auto}
+    .bottom-nav{padding-left:1%;padding-right:1%}
+    .bottom-nav a{min-width:48px;font-size:17px}
+    .bottom-nav small{font-size:9px}
+}
+</style>
+<script src="js/config.js"></script>
 </head>
 
 <body>
 
-<div class="top-bar">
-
-    <h2>💎 Global Connect VIP</h2>
-
-    <div id="vipBadge">
-
-        FREE MEMBER
-
+<header class="top-bar">
+    <div class="brand">
+        <div class="brand-icon">💎</div>
+        <div>
+            <h2>Global Connect Premium</h2>
+            <p>More possibilities. Deeper connections.</p>
+        </div>
     </div>
 
-</div>
+    <div id="vipBadge">FREE MEMBER</div>
+</header>
 
-<div class="profile-page">
+<main class="container">
 
-    <div class="vip-card">
-
-        <h1>💎 GOLD VIP</h1>
-
-        <h2>KES 999 / Month</h2>
-
+    <section class="heading">
+        <div class="eyebrow">Your next level starts here</div>
+        <h1>Unlock the Premium Experience ✨</h1>
         <p>
+            Enjoy more ways to connect, discover meaningful relationships
+            and make your Global Connect experience even better.
+        </p>
+    </section>
 
-            Unlock everything Global Connect has to offer.
-
+    <section class="vip-card">
+        <div class="vip-crown">👑</div>
+        <h2>GOLD VIP MEMBERSHIP</h2>
+        <p class="description">
+            Unlock exclusive membership benefits and enjoy more freedom
+            across Global Connect.
         </p>
 
-    </div>
+        <div class="price">
+            $15.00 <small>USD</small>
+        </div>
 
-    <div class="menu-list">
+        <p class="price-note">60-day VIP membership subscription</p>
+    </section>
 
-        <a>
+    <div class="vip-benefit-label">YOUR PREMIUM BENEFITS</div>
 
-            <h3>🌍 Global Passport</h3>
+    <section class="benefits-grid">
 
-            <p>
+        <article class="benefit">
+            <div class="benefit-icon">🌍</div>
+            <div>
+                <h3>Global Passport</h3>
+                <p>Priority passport verification and an exclusive member identity.</p>
+            </div>
+        </article>
 
-                Passport verification priority and exclusive member identity.
+        <article class="benefit">
+            <div class="benefit-icon">🤖</div>
+            <div>
+                <h3>AI Dating Coach</h3>
+                <p>Get intelligent dating guidance and helpful conversation tips.</p>
+            </div>
+        </article>
 
-            </p>
+        <article class="benefit">
+            <div class="benefit-icon">❤️</div>
+            <div>
+                <h3>Unlimited Likes</h3>
+                <p>Discover and express interest in more members.</p>
+            </div>
+        </article>
 
-        </a>
+        <article class="benefit">
+            <div class="benefit-icon">💬</div>
+            <div>
+                <h3>Unlimited Messages</h3>
+                <p>Enjoy more opportunities to communicate with your connections.</p>
+            </div>
+        </article>
 
-        <a>
+        <article class="benefit">
+            <div class="benefit-icon">👀</div>
+            <div>
+                <h3>Profile Visitors</h3>
+                <p>See who has been visiting your profile.</p>
+            </div>
+        </article>
 
-            <h3>🤖 AI Dating Coach</h3>
+        <article class="benefit">
+            <div class="benefit-icon">🚀</div>
+            <div>
+                <h3>Profile Boost</h3>
+                <p>Get additional visibility in the Discover experience.</p>
+            </div>
+        </article>
 
-            <p>
+        <article class="benefit">
+            <div class="benefit-icon">📸</div>
+            <div>
+                <h3>Unlimited Stories</h3>
+                <p>Share more moments and experiences with the community.</p>
+            </div>
+        </article>
 
-                Get smart dating advice anytime.
+        <article class="benefit">
+            <div class="benefit-icon">🛟</div>
+            <div>
+                <h3>Priority Support</h3>
+                <p>Get priority assistance from the Global Connect support team.</p>
+            </div>
+        </article>
 
-            </p>
+    </section>
 
-        </a>
+    <section class="payment-card">
+        <h2>Upgrade Your Membership 💎</h2>
+        <p>
+            Complete your secure payment through Paystack.
+            Your membership will activate automatically after payment verification.
+        </p>
 
-        <a>
+        <div class="payment-method">
+            <div class="payment-logo">P</div>
+            <div>
+                <strong>Paystack Secure Checkout</strong>
+                <small>Secure online payment</small>
+            </div>
+        </div>
 
-            <h3>❤️ Unlimited Likes</h3>
+        <button id="buyBtn" class="saveBtn" onclick="buyVIP()">
+            💎 BECOME A VIP MEMBER
+        </button>
 
-            <p>
+        <p class="secure-note">
+            🔒 Your payment is verified securely by Global Connect.
+            No manual payment confirmation is required.
+        </p>
+    </section>
 
-                Like as many people as you want.
-
-            </p>
-
-        </a>
-
-        <a>
-
-            <h3>💬 Unlimited Messages</h3>
-
-            <p>
-
-                Chat without daily limits.
-
-            </p>
-
-        </a>
-
-        <a>
-
-            <h3>👀 See Who Viewed You</h3>
-
-            <p>
-
-                Know everyone visiting your profile.
-
-            </p>
-
-        </a>
-
-        <a>
-
-            <h3>🚀 Profile Boost</h3>
-
-            <p>
-
-                Appear first in Discover.
-
-            </p>
-
-        </a>
-
-        <a>
-
-            <h3>📸 Unlimited Stories</h3>
-
-            <p>
-
-                Upload as many stories as you want.
-
-            </p>
-
-        </a>
-
-        <a>
-
-            <h3>🛟 VIP Support</h3>
-
-            <p>
-
-                Faster help whenever you need it.
-
-            </p>
-
-        </a>
-
-    </div>
-
-    <button
-        id="buyBtn"
-        class="saveBtn"
-        onclick="buyVIP()">
-
-        💎 Become VIP
-
-    </button>
-
-    <br><br>
-
-    <button
-        class="saveBtn"
-        style="background:#2ecc71"
-        onclick="paymentCompleted()">
-
-        ✅ I Have Paid
-
-    </button>
-
-    <br><br>
-
-    <div style="text-align:center;">
-
-        <h3 id="vipPlan">
-
-            Free
-
-        </h3>
-
+    <section class="status-card">
+        <h3>Your Membership Status</h3>
+        <h2 id="vipPlan">Free</h2>
         <p id="vipExpiry"></p>
+    </section>
 
-    </div>
+    <p class="footer-note">
+        Global Connect ❤️ Connecting hearts beyond borders.<br>
+        Premium benefits are subject to availability and platform terms.
+    </p>
 
-</div>
+</main>
 
 <nav class="bottom-nav">
-
-<a href="discover.html">
-<div>🏠</div>
-<small>Discover</small>
-</a>
-
-<a href="mymatches.html">
-<div>❤️</div>
-<small>Matches</small>
-</a>
-
-<a href="helpdesk.html">
-<div>🛟</div>
-<small>Help</small>
-</a>
-
-<a href="messages.html">
-<div>💬</div>
-<small>Messages</small>
-</a>
-
-<a href="profile.html">
-<div>👤</div>
-<small>Profile</small>
-</a>
-
+    <a href="discover.html"><div>🏠</div><small>Discover</small></a>
+    <a href="mymatches.html"><div>❤️</div><small>Matches</small></a>
+    <a href="helpdesk.html"><div>🛟</div><small>Help</small></a>
+    <a href="messages.html"><div>💬</div><small>Messages</small></a>
+    <a href="profile.html"><div>👤</div><small>Profile</small></a>
 </nav>
 
 <script src="js/premium.js"></script>
 
 </body>
-
 </html>

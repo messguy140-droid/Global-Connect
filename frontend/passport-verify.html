@@ -1,104 +1,323 @@
 <!DOCTYPE html>
-<html>
-
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<meta charset="UTF-8">
+    <title>Verify Global Connect Passport</title>
 
-<meta name="viewport"
-content="width=device-width,initial-scale=1">
+    <style>
+        :root {
+            --navy: #071a33;
+            --gold: #d6b66c;
+            --gold-light: #f2dfa5;
+            --cream: #fffdf5;
+            --ink: #172b42;
+        }
 
-<title>Passport Verification</title>
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
 
-<link rel="stylesheet"
-href="css/passport.css">
+        body {
+            margin: 0;
+            min-height: 100vh;
+            padding: 25px 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: Georgia, "Times New Roman", serif;
+            background:
+                radial-gradient(circle at top, #24466c, transparent 45%),
+                linear-gradient(145deg, #061225, #102d50, #061225);
+            color: var(--ink);
+        }
 
+        .passport {
+            width: 100%;
+            max-width: 440px;
+            overflow: hidden;
+            background: var(--cream);
+            border: 5px double var(--gold);
+            border-radius: 16px;
+            box-shadow: 0 25px 65px rgba(0,0,0,.45);
+        }
+
+        .passport-header {
+            padding: 30px 15px;
+            text-align: center;
+            color: var(--gold-light);
+            background: linear-gradient(145deg, #173b65, #07172e);
+            border-bottom: 4px solid var(--gold);
+        }
+
+        .passport-header h1 {
+            font-size: 48px;
+            margin: 0 0 10px;
+        }
+
+        .passport-header h2 {
+            font-size: 22px;
+            letter-spacing: 4px;
+            margin: 8px 0;
+        }
+
+        .passport-header h3 {
+            font-size: 13px;
+            font-weight: normal;
+            letter-spacing: 3px;
+            margin: 0;
+        }
+
+        .inside {
+            padding: 30px 25px;
+            text-align: center;
+            background:
+                radial-gradient(circle at center, rgba(214,182,108,.07), transparent 70%),
+                var(--cream);
+        }
+
+        /* Loading indicator */
+        .passport-loading {
+            padding: 55px 20px;
+            text-align: center;
+            font-family: Arial, sans-serif;
+        }
+
+        .passport-spinner {
+            width: 55px;
+            height: 55px;
+            margin: 0 auto 22px;
+            border: 5px solid #e8dfc9;
+            border-top-color: var(--gold);
+            border-radius: 50%;
+            animation: passportSpin .8s linear infinite;
+        }
+
+        @keyframes passportSpin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .passport-loading h3 {
+            color: var(--navy);
+            font-size: 17px;
+        }
+
+        .passport-loading p {
+            color: #68778b;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .passport-photo {
+            width: 135px;
+            height: 155px;
+            object-fit: cover;
+            border: 4px solid var(--gold);
+            border-radius: 10px;
+            background: #e5e7eb;
+        }
+
+        #name {
+            margin: 18px 0 25px;
+            font-size: 25px;
+            color: var(--navy);
+            overflow-wrap: anywhere;
+        }
+
+        .inside p {
+            margin: 17px 0 5px;
+            color: #68778b;
+            font-family: Arial, sans-serif;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .inside h3 {
+            margin: 5px 0 15px;
+            color: var(--navy);
+            font-size: 18px;
+            overflow-wrap: anywhere;
+        }
+
+        #passportNumber {
+            letter-spacing: 3px;
+            color: #8a6727;
+        }
+
+        .verification-result {
+            margin: 25px 0 15px;
+            padding: 15px;
+            border: 2px solid #d6d3d1;
+            border-radius: 10px;
+            background: #f5f5f4;
+            font-family: Arial, sans-serif;
+        }
+
+        .verification-result .result-label {
+            margin: 0 0 8px;
+            color: #64748b;
+            font-size: 11px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        #status {
+            margin: 0;
+            color: #64748b;
+            font-size: 17px;
+            font-weight: bold;
+        }
+
+        .verification-result.verified {
+            border-color: #86efac;
+            background: #f0fdf4;
+        }
+
+        .verification-result.verified #status {
+            color: #15803d;
+        }
+
+        .verification-result.pending {
+            border-color: #fcd34d;
+            background: #fffbeb;
+        }
+
+        .verification-result.pending #status {
+            color: #a16207;
+        }
+
+        .verification-result.invalid {
+            border-color: #fca5a5;
+            background: #fef2f2;
+        }
+
+        .verification-result.invalid #status {
+            color: #b91c1c;
+        }
+
+        .security-note {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            background: #f5efd9;
+            color: #806329;
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .passport-footer {
+            padding: 16px 10px;
+            text-align: center;
+            color: #8a6727;
+            background: #f5efd9;
+            font-family: Arial, sans-serif;
+            font-size: 10px;
+            letter-spacing: 2px;
+        }
+
+        @media (max-width: 420px) {
+            body {
+                padding: 15px 10px;
+            }
+
+            .inside {
+                padding: 25px 18px;
+            }
+
+            .passport-header h2 {
+                font-size: 19px;
+            }
+        }
+    </style>
 </head>
 
 <body>
-
 <div class="passport">
 
-<div class="inside">
+    <div class="passport-header">
+        <h1>🌍</h1>
+        <h2>GLOBAL CONNECT</h2>
+        <h3>INTERNATIONAL DIGITAL PASSPORT</h3>
+    </div>
 
-<h2>
+    <!-- Loading indicator -->
+    <div id="passportLoading" class="passport-loading">
+        <div class="passport-spinner"></div>
+        <h3>Verifying Digital Passport</h3>
+        <p>
+            Connecting to Global Connect's secure verification service.
+            Please wait...
+        </p>
+    </div>
 
-🌍 Global Connect
+    <div class="inside" id="passportContent" hidden>
 
-</h2>
+        <h2 style="color:#8a6727;">
+            Passport Verification
+        </h2>
 
-<h3>
+        <img
+            id="photo"
+            class="passport-photo"
+            alt="Passport holder photograph"
+            hidden
+        >
 
-Passport Verification
+        <h2 id="name">-</h2>
 
-</h3>
+        <p>Passport Number</p>
+        <h3 id="passportNumber">-</h3>
 
-<img
-id="photo"
-class="passport-photo">
+        <p>Country</p>
+        <h3 id="country">-</h3>
 
-<h2 id="name">
+        <p>Membership</p>
+        <h3 id="vip">-</h3>
 
-Loading...
+        <p>Issue Date</p>
+        <h3 id="issuedAt">-</h3>
 
-</h2>
+        <div class="verification-result" id="verificationResult">
+            <p class="result-label">Passport Authenticity</p>
+            <h3 id="status">CHECKING...</h3>
+        </div>
 
-<p>
+        <form id="verifyLookupForm" style="margin:16px 0 8px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+            <input
+                id="passportInput"
+                type="text"
+                placeholder="GC-XXXXXXXXXXXX"
+                aria-label="Passport number"
+                style="padding:10px 12px;border:1px solid #d6b66c;border-radius:8px;font-family:monospace;text-transform:uppercase;width:200px;"
+            >
+            <button
+                type="submit"
+                style="padding:10px 16px;border:0;border-radius:8px;background:#071a33;color:#f2dfa5;font-weight:bold;cursor:pointer;"
+            >
+                Verify
+            </button>
+        </form>
 
-Passport Number
+        <div class="security-note">
+            This page displays the verification result returned by
+            Global Connect's official passport verification service.
+        </div>
 
-</p>
+    </div>
 
-<h3 id="passport">
-
--
-
-</h3>
-
-<p>
-
-Country
-
-</p>
-
-<h3 id="country">
-
--
-
-</h3>
-
-<p>
-
-Membership
-
-</p>
-
-<h3 id="vip">
-
--
-
-</h3>
-
-<p>
-
-Verification
-
-</p>
-
-<h3
-id="status"
-style="color:green;">
-
-Verified
-
-</h3>
+    <div class="passport-footer">
+        GLOBAL CONNECT • OFFICIAL VERIFICATION
+    </div>
 
 </div>
 
-</div>
-
+<script src="js/config.js"></script>
 <script src="js/passport-verify.js"></script>
 
 </body>
-
 </html>

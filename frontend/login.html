@@ -1,38 +1,506 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Global Connect</title>
-    <link rel="stylesheet" href="css/auth.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#10182b">
+<meta name="description" content="Sign in to Global Love Connect and discover meaningful connections around the world.">
+
+<title>Member Login | Global Love Connect</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
+
+:root {
+    --navy: #10182b;
+    --navy-light: #19243b;
+    --gold: #d7b477;
+    --rose: #d87991;
+    --text: #252a36;
+    --muted: #858b99;
+    --white: #ffffff;
+    --border: #e9eaf0;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    font-family: 'DM Sans', sans-serif;
+    background:
+        radial-gradient(circle at 15% 20%, rgba(215,180,119,.14), transparent 35%),
+        radial-gradient(circle at 85% 85%, rgba(216,121,145,.13), transparent 35%),
+        linear-gradient(135deg, #0c1425, #18243a 55%, #10182b);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 30px 18px;
+    color: var(--text);
+}
+
+.page {
+    width: 100%;
+    max-width: 1050px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 650px;
+    background: white;
+    border-radius: 25px;
+    overflow: hidden;
+    box-shadow: 0 30px 90px rgba(0,0,0,.3);
+}
+
+.welcome-panel {
+    position: relative;
+    background:
+        linear-gradient(145deg, rgba(12,20,37,.88), rgba(25,36,59,.93)),
+        radial-gradient(circle at 50% 30%, #d87991, #10182b);
+    padding: 55px 45px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    color: white;
+    overflow: hidden;
+}
+
+.welcome-panel::before,
+.welcome-panel::after {
+    content: "";
+    position: absolute;
+    border: 1px solid rgba(215,180,119,.2);
+    border-radius: 50%;
+    width: 360px;
+    height: 360px;
+    right: -170px;
+    top: 120px;
+}
+
+.welcome-panel::after {
+    width: 260px;
+    height: 260px;
+    right: -120px;
+    top: 170px;
+}
+
+.brand {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.brand-icon {
+    width: 43px;
+    height: 43px;
+    border-radius: 13px;
+    background: linear-gradient(135deg, var(--gold), #f0d4a1);
+    display: grid;
+    place-items: center;
+    font-size: 21px;
+    color: var(--navy);
+}
+
+.brand-name {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+
+.welcome-content {
+    position: relative;
+    z-index: 1;
+    max-width: 390px;
+}
+
+.welcome-content .eyebrow {
+    color: var(--gold);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+}
+
+.welcome-content h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(35px, 4vw, 51px);
+    line-height: 1.18;
+    font-weight: 600;
+    margin-bottom: 22px;
+}
+
+.welcome-content h2 span {
+    color: var(--gold);
+}
+
+.welcome-content p {
+    color: rgba(255,255,255,.7);
+    font-size: 14px;
+    line-height: 1.9;
+}
+
+.welcome-footer {
+    position: relative;
+    z-index: 1;
+    color: rgba(255,255,255,.5);
+    font-size: 11px;
+}
+
+.login-panel {
+    padding: 65px 55px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.mobile-brand {
+    display: none;
+    text-align: center;
+    margin-bottom: 35px;
+    color: var(--navy);
+    font-weight: 700;
+    letter-spacing: 1.5px;
+}
+
+.login-heading {
+    margin-bottom: 32px;
+}
+
+.login-heading .small-title {
+    color: var(--rose);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+}
+
+.login-heading h1 {
+    font-family: 'Playfair Display', serif;
+    color: var(--navy);
+    font-size: 37px;
+    font-weight: 600;
+    margin-bottom: 9px;
+}
+
+.login-heading p {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.form-group {
+    margin-bottom: 21px;
+}
+
+.form-group label {
+    display: block;
+    color: #3a4050;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 9px;
+}
+
+.input-wrap {
+    position: relative;
+}
+
+.input-wrap input {
+    width: 100%;
+    height: 53px;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 0 16px;
+    outline: none;
+    background: #fafbfc;
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--text);
+    transition: .25s;
+}
+
+.input-wrap input:focus {
+    border-color: var(--gold);
+    background: white;
+    box-shadow: 0 0 0 4px rgba(215,180,119,.12);
+}
+
+.input-wrap input::placeholder {
+    color: #a8acb6;
+}
+
+.password-input {
+    padding-right: 55px !important;
+}
+
+.togglePassword {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #777f90;
+    font-size: 12px;
+    font-weight: 600;
+    width: auto !important;
+    padding: 5px;
+}
+
+.forgot-link {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: -8px;
+    margin-bottom: 24px;
+}
+
+.forgot-link a {
+    color: #bd7b91;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.forgot-link a:hover {
+    color: var(--navy);
+}
+
+.login-button {
+    width: 100%;
+    height: 54px;
+    border: none;
+    border-radius: 11px;
+    background: linear-gradient(110deg, #17243b, #263751);
+    color: white;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: .25s;
+    box-shadow: 0 8px 20px rgba(16,24,43,.15);
+}
+
+.login-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 25px rgba(16,24,43,.22);
+}
+
+.login-button:disabled {
+    opacity: .65;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.divider {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 28px 0 22px;
+    color: #a2a5ae;
+    font-size: 11px;
+}
+
+.divider::before,
+.divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+}
+
+.register-text {
+    text-align: center;
+    font-size: 13px;
+    color: #858b99;
+}
+
+.register-text a {
+    color: #bd7b91;
+    font-weight: 700;
+    text-decoration: none;
+    margin-left: 4px;
+}
+
+.bottom-note {
+    text-align: center;
+    margin-top: 28px;
+    color: #a4a7b0;
+    font-size: 10px;
+}
+
+@media(max-width: 760px) {
+    body {
+        padding: 18px;
+    }
+
+    .page {
+        max-width: 460px;
+        min-height: auto;
+        grid-template-columns: 1fr;
+        border-radius: 20px;
+    }
+
+    .welcome-panel {
+        display: none;
+    }
+
+    .login-panel {
+        padding: 42px 27px;
+    }
+
+    .mobile-brand {
+        display: block;
+    }
+
+    .login-heading h1 {
+        font-size: 33px;
+    }
+}
+
+@media(max-width: 360px) {
+    .login-panel {
+        padding: 35px 20px;
+    }
+}
+</style>
+<script src="js/config.js"></script>
 </head>
+
 <body>
 
-<div class="container">
-    <div class="card">
-        <div class="logo">❤️</div>
-        <h1>Welcome Back</h1>
-        <p class="tagline">Sign in and continue meeting amazing people.</p>
+<main class="page">
 
-        <input id="email" type="email" placeholder="Email Address">
+    <section class="welcome-panel">
 
-        <div class="password-box">
-            <input id="password" type="password" placeholder="Password">
-            <span class="togglePassword" onclick="togglePassword()">👁</span>
+        <div class="brand">
+            <div class="brand-icon">♥</div>
+            <div class="brand-name">GLOBAL LOVE CONNECT</div>
         </div>
 
-        <p class="forgot-link">
-            <a href="forgot.html">Forgot Password?</a>
+        <div class="welcome-content">
+            <div class="eyebrow">Beyond borders, beyond distance</div>
+
+            <h2>
+                Where meaningful connections
+                <span>begin.</span>
+            </h2>
+
+            <p>
+                Meet genuine people, discover new cultures and build
+                connections that can grow into something beautiful.
+                Your next chapter starts here.
+            </p>
+        </div>
+
+        <div class="welcome-footer">
+            © 2026 Global Love Connect. All rights reserved.
+        </div>
+
+    </section>
+
+    <section class="login-panel">
+
+        <div class="mobile-brand">
+            ♥ GLOBAL LOVE CONNECT
+        </div>
+
+        <div class="login-heading">
+            <div class="small-title">Member Access</div>
+            <h1>Welcome back.</h1>
+            <p>Sign in to continue meeting amazing people.</p>
+        </div>
+
+        <form id="loginForm" onsubmit="event.preventDefault(); login();">
+
+            <div class="form-group">
+                <label for="email">Email Address</label>
+
+                <div class="input-wrap">
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="Enter your email address"
+                        autocomplete="email"
+                        required
+                    >
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+
+                <div class="input-wrap">
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        class="password-input"
+                        placeholder="Enter your password"
+                        autocomplete="current-password"
+                        required
+                    >
+
+                    <button
+                        type="button"
+                        class="togglePassword"
+                        id="togglePassword"
+                        onclick="togglePasswordVisibility()"
+                        aria-label="Show password"
+                    >SHOW</button>
+                </div>
+            </div>
+
+            <div class="forgot-link">
+                <a href="forgot.html">Forgot password?</a>
+            </div>
+
+            <button type="submit" class="login-button" id="loginButton">
+                Sign In to Your Account
+            </button>
+
+        </form>
+
+        <div class="divider">NEW TO OUR COMMUNITY?</div>
+
+        <p class="register-text">
+            Don't have an account?
+            <a href="index.html">Create Account</a>
         </p>
 
-        <button onclick="login()">Login</button>
-
-        <p class="login-link">
-            Don't have an account? <a href="index.html">Create Account</a>
+        <p class="bottom-note">
+            Your journey. Your connections. Your story.
         </p>
-    </div>
-</div>
+
+    </section>
+
+</main>
+
+<script>
+function togglePasswordVisibility() {
+    const password = document.getElementById("password");
+    const button = document.getElementById("togglePassword");
+
+    if (!password || !button) return;
+
+    const showing = password.type === "text";
+
+    password.type = showing ? "password" : "text";
+    button.textContent = showing ? "SHOW" : "HIDE";
+    button.setAttribute(
+        "aria-label",
+        showing ? "Show password" : "Hide password"
+    );
+}
+</script>
 
 <script src="js/auth.js"></script>
+
 </body>
 </html>

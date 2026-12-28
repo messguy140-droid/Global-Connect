@@ -1,0 +1,210 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verifying VIP Payment | Global Love Connect</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: #080d1c;
+            color: #ffffff;
+            font-family: Arial, sans-serif;
+        }
+
+        .payment-card {
+            width: 100%;
+            max-width: 460px;
+            padding: 40px 28px;
+            text-align: center;
+            background: #111a2e;
+            border: 1px solid #b99548;
+            border-radius: 18px;
+        }
+
+        .logo {
+            color: #d8b45c;
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 30px;
+        }
+
+        .loader {
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 25px;
+            border: 4px solid #34405a;
+            border-top-color: #d8b45c;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        h1 {
+            color: #e3c477;
+            font-size: 24px;
+        }
+
+        p {
+            color: #c2c9d6;
+            line-height: 1.7;
+        }
+
+        .success {
+            color: #63d69a;
+        }
+
+        .error {
+            color: #ff7777;
+        }
+
+        .button {
+            display: inline-block;
+            margin-top: 22px;
+            padding: 13px 25px;
+            background: #d8b45c;
+            color: #111827;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+<script src="js/config.js"></script>
+</head>
+
+<body>
+
+    <main class="payment-card">
+
+        <div class="logo">GLOBAL LOVE CONNECT</div>
+
+        <div id="loader" class="loader"></div>
+
+        <h1 id="heading">Verifying Your Payment</h1>
+
+        <p id="message">
+            Please wait while we securely verify your Paystack payment.
+            Do not close this page.
+        </p>
+
+        <a href="premium.html" id="returnButton" class="button hidden">
+            Return to VIP Membership
+        </a>
+
+    </main>
+
+    <script>
+        const API = window.GC_API_BASE;
+
+        const loader = document.getElementById("loader");
+        const heading = document.getElementById("heading");
+        const message = document.getElementById("message");
+        const returnButton = document.getElementById("returnButton");
+
+        function showResult(title, description, type) {
+            loader.classList.add("hidden");
+
+            heading.textContent = title;
+            heading.className = type;
+
+            message.textContent = description;
+            returnButton.classList.remove("hidden");
+        }
+
+        async function verifyPayment() {
+            try {
+                const token = localStorage.getItem("access_token");
+
+                if (!token) {
+                    throw new Error(
+                        "Your login session was not found. Please log in and check your VIP membership."
+                    );
+                }
+
+                const params = new URLSearchParams(window.location.search);
+
+                const reference =
+                    params.get("reference") ||
+                    params.get("trxref");
+
+                if (!reference) {
+                    throw new Error(
+                        "No Paystack payment reference was received."
+                    );
+                }
+
+                // Remove payment reference from the visible URL.
+                window.history.replaceState(
+                    {},
+                    document.title,
+                    window.location.pathname
+                );
+
+                const response = await fetch(
+                    `${API}/api/vip/paystack/verify`,
+                    {
+                        method: "POST",
+                        headers: {
+                            "Authorization": `Bearer ${token}`,
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({ reference })
+                    }
+                );
+
+                const data = await response.json();
+
+                if (!response.ok || data.success !== true) {
+                    throw new Error(
+                        data.message || "Payment verification failed."
+                    );
+                }
+
+                if (data.isVip !== true) {
+                    throw new Error(
+                        "Payment was processed, but VIP status could not be confirmed. Please contact support."
+                    );
+                }
+
+                showResult(
+                    "VIP Activated Successfully!",
+                    "Your $15 USD payment has been verified. Your 60-day VIP membership is now active.",
+                    "success"
+                );
+
+            } catch (error) {
+                console.error("Payment callback error:", error);
+
+                showResult(
+                    "Payment Verification Incomplete",
+                    error.message || "We could not verify your payment. Please return to your membership page and check your status.",
+                    "error"
+                );
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", verifyPayment);
+    </script>
+
+</body>
+</html>

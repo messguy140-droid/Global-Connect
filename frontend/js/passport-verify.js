@@ -1,48 +1,212 @@
-const API = "http://192.168.1.138:3000";
+const API = window.GC_API_BASE || "http://127.0.0.1:3001";
 
-const params = new URLSearchParams(window.location.search);
+document.addEventListener("DOMContentLoaded", () => {
+    bindLookupForm();
+    loadPassport();
+});
 
-const passport = params.get("passport");
+function getAuthToken() {
+    return (
+        localStorage.getItem("access_token") ||
+        localStorage.getItem("token") ||
+        ""
+    );
+}
 
-loadPassport();
+async function safeJson(response) {
+    const raw = await response.text();
+    try {
+        return raw ? JSON.parse(raw) : {};
+    } catch {
+        return { message: raw || "Unexpected server response." };
+    }
+}
 
-async function loadPassport(){
+function bindLookupForm() {
+    const form = document.getElementById("verifyLookupForm");
+    if (!form) return;
 
-    try{
+    form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const input = document.getElementById("passportInput");
+        const value = (input?.value || "").trim().toUpperCase();
+        if (!value) return;
 
-        const res = await fetch(`${API}/api/passport/${passport}`);
+        const nextUrl = new URL(window.location.href);
+        nextUrl.searchParams.set("passport", value);
+        window.history.replaceState({}, "", nextUrl.toString());
+        loadPassport(value);
+    });
+}
 
-        const data = await res.json();
+async function loadPassport(overridePassportNumber = "") {
+    const loading = document.getElementById("passportLoading");
+    const content = document.getElementById("passportContent");
 
-        if(!data.success){
+    if (loading) loading.hidden = false;
+    if (content) content.hidden = true;
 
-            document.body.innerHTML="<h2>❌ Passport Not Found</h2>";
+    const params = new URLSearchParams(window.location.search);
+    let passportNumber = (overridePassportNumber || params.get("passport") || "").trim().toUpperCase();
 
+    const token = getAuthToken();
+    const authHeaders = { "Accept": "application/json" };
+    if (token) {
+        authHeaders["Authorization"] = `Bearer ${token}`;
+    }
+
+    // If opened from inside the account without ?passport=, check the signed-in user's passport first.
+    if (!passportNumber && token) {
+        try {
+            const meRes = await fetch(`${API}/api/auth/me`, {
+                method: "GET",
+                credentials: "include",
+                headers: authHeaders
+            });
+            const meData = await safeJson(meRes);
+            const ownNumber = meData?.user?.passport_number || meData?.user?.passportNumber || "";
+
+            if (ownNumber) {
+                passportNumber = String(ownNumber).trim().toUpperCase();
+            } else if (meRes.ok && meData?.user) {
+                showError(
+                    "PENDING VERIFICATION",
+                    "Your account does not have an issued passport yet. Once an administrator verifies your profile, your passport number will appear here.",
+                    "pending"
+                );
+                return;
+            }
+        } catch {
+            // Fall through to manual lookup prompt.
+        }
+    }
+
+    const input = document.getElementById("passportInput");
+    if (input && passportNumber) {
+        input.value = passportNumber;
+    }
+
+    if (!passportNumber || ["NULL", "UNDEFINED"].includes(passportNumber)) {
+        showError(
+            "ENTER PASSPORT NUMBER",
+            "Enter a Global Connect passport number (e.g. GC-XXXXXXXXXXXX) below to verify it.",
+            "pending"
+        );
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            `${API}/api/passport/${encodeURIComponent(passportNumber)}`,
+            {
+                method: "GET",
+                headers: { "Accept": "application/json" }
+            }
+        );
+
+        const data = await safeJson(response);
+
+        if (!response.ok || !data.success) {
+            showError(
+                response.status === 404 ? "PASSPORT NOT FOUND" : "VERIFICATION FAILED",
+                data.message || "This passport could not be verified.",
+                "invalid"
+            );
             return;
-
         }
 
-        document.getElementById("name").innerHTML=data.fullName;
+        setText("name", data.fullName || "Unknown Member");
+        setText("country", data.country || "Not provided");
+        setText("passportNumber", data.passportNumber || passportNumber);
+        setText("vip", data.membership || "Free");
+        setText(
+            "issuedAt",
+            data.passportIssuedAt ? formatDate(data.passportIssuedAt) : "Not available"
+        );
 
-        document.getElementById("country").innerHTML=data.country;
+        const isVerified =
+            data.passportVerified === true ||
+            (
+                data.passportVerified === undefined &&
+                String(data.verificationStatus || "").toLowerCase() === "verified"
+            );
 
-        document.getElementById("passport").innerHTML=data.passportNumber;
+        setStatus(
+            isVerified ? "VERIFIED" : "NOT VERIFIED",
+            isVerified ? "verified" : "invalid"
+        );
 
-        document.getElementById("vip").innerHTML=data.membership;
+        const photo = document.getElementById("photo");
+        if (photo) {
+            if (data.profilePicture) {
+                photo.src = resolveMediaUrl(data.profilePicture);
+                photo.hidden = false;
+            } else {
+                photo.removeAttribute("src");
+                photo.hidden = true;
+            }
+            photo.alt = `${data.fullName || "Member"} passport photo`;
+        }
 
-        document.getElementById("status").innerHTML=data.verificationStatus;
+        if (loading) loading.hidden = true;
+        if (content) content.hidden = false;
+    } catch (error) {
+        console.error("Passport verification error:", error);
+        showError(
+            "VERIFICATION UNAVAILABLE",
+            "We could not contact the verification server. Please try again later.",
+            "invalid"
+        );
+    }
+}
 
-        document.getElementById("photo").src=
-        data.profilePicture
-        ? API+data.profilePicture
-        : `https://ui-avatars.com/api/?name=${encodeURIComponent(data.fullName)}`;
+function resolveMediaUrl(path) {
+    if (!path) return "";
+    if (/^https?:\/\//i.test(path)) return path;
+    return API + (path.startsWith("/") ? path : "/" + path);
+}
 
+function setText(id, value) {
+    const element = document.getElementById(id);
+    if (element) element.textContent = value ?? "";
+}
+
+function formatDate(value) {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "Not available" : date.toLocaleDateString();
+}
+
+function setStatus(message, state) {
+    const status = document.getElementById("status");
+    const result = document.getElementById("verificationResult");
+    if (status) status.textContent = message;
+    if (result) {
+        result.classList.remove("verified", "pending", "invalid");
+        result.classList.add(state);
+    }
+}
+
+function showError(title, message, state = "invalid") {
+    const loading = document.getElementById("passportLoading");
+    const content = document.getElementById("passportContent");
+
+    if (loading) loading.hidden = true;
+    if (content) content.hidden = false;
+
+    setText("name", title);
+    setText("passportNumber", "-");
+    setText("country", "-");
+    setText("vip", "-");
+    setText("issuedAt", "-");
+
+    const photo = document.getElementById("photo");
+    if (photo) {
+        photo.hidden = true;
+        photo.removeAttribute("src");
     }
 
-    catch(err){
+    setStatus(title, state);
 
-        console.log(err);
-
-    }
-
+    const securityNote = document.querySelector(".security-note");
+    if (securityNote) securityNote.textContent = message;
 }

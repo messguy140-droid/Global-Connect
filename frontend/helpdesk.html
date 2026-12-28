@@ -1,63 +1,918 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Global Matchmaking Help Desk</title>
-    <link rel="stylesheet" href="css/common.css">
-    <link rel="stylesheet" href="css/helpdesk.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080f1d">
+<title>Help & Support | Global Connect</title>
+
+<style>
+:root {
+    --bg:#080f1d;
+    --panel:#111e31;
+    --panel2:#14243a;
+    --gold:#e6bd70;
+    --rose:#ed8da5;
+    --text:#f5f6fa;
+    --muted:#9aa8bb;
+    --border:rgba(255,255,255,.09);
+    --green:#48d6a0;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 10% 0%,rgba(237,141,165,.08),transparent 30%),
+      radial-gradient(circle at 90% 10%,rgba(230,189,112,.07),transparent 30%),
+      var(--bg);
+    color:var(--text);
+    font-family:Inter,"Segoe UI",Arial,sans-serif;
+    padding-bottom:100px;
+}
+
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+
+.top-bar{
+    height:72px;
+    padding:0 5%;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    border-bottom:1px solid var(--border);
+    background:rgba(8,15,29,.9);
+    position:sticky;
+    top:0;
+    z-index:20;
+    backdrop-filter:blur(15px);
+}
+
+.brand{
+    display:flex;
+    align-items:center;
+    gap:12px;
+}
+
+.brand-icon{
+    width:42px;height:42px;
+    display:grid;place-items:center;
+    background:linear-gradient(135deg,#e6bd70,#ed8da5);
+    color:#172033;
+    border-radius:14px;
+    font-size:20px;
+    font-weight:800;
+}
+
+.brand h2{font-size:16px}
+.brand p{font-size:10px;color:var(--muted);margin-top:3px}
+
+.header-tag{
+    color:var(--green);
+    border:1px solid rgba(72,214,160,.2);
+    background:rgba(72,214,160,.07);
+    border-radius:30px;
+    padding:8px 12px;
+    font-size:10px;
+    font-weight:700;
+}
+
+.container{
+    width:min(1100px,92%);
+    margin:32px auto;
+}
+
+.heading{margin-bottom:25px}
+.heading .eyebrow{
+    color:var(--rose);
+    text-transform:uppercase;
+    font-size:10px;
+    font-weight:800;
+    letter-spacing:2px;
+    margin-bottom:9px;
+}
+.heading h1{
+    font-size:clamp(26px,5vw,36px);
+    margin-bottom:9px;
+}
+.heading p{
+    color:var(--muted);
+    font-size:14px;
+    line-height:1.6;
+    max-width:650px;
+}
+
+.support-layout{
+    display:grid;
+    grid-template-columns:minmax(0,1.6fr) minmax(270px,.8fr);
+    gap:20px;
+    align-items:start;
+}
+
+.card{
+    background:linear-gradient(145deg,var(--panel),#0e192a);
+    border:1px solid var(--border);
+    border-radius:20px;
+    overflow:hidden;
+}
+
+.card-heading{
+    padding:21px;
+    border-bottom:1px solid var(--border);
+}
+
+.card-heading h3{font-size:15px}
+.card-heading p{
+    color:var(--muted);
+    font-size:11px;
+    margin-top:6px;
+    line-height:1.5;
+}
+
+.admin-profile{
+    display:flex;
+    align-items:center;
+    gap:13px;
+    padding:20px;
+}
+
+.admin-avatar{
+    width:52px;height:52px;
+    border-radius:50%;
+    display:grid;
+    place-items:center;
+    font-size:23px;
+    color:#172033;
+    background:linear-gradient(135deg,var(--gold),var(--rose));
+    flex-shrink:0;
+}
+
+.admin-details{flex:1;min-width:0}
+.admin-details h4{font-size:14px;margin-bottom:5px}
+.admin-details p{font-size:11px;color:var(--muted)}
+
+.status{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    font-size:10px;
+    color:var(--muted);
+    background:rgba(255,255,255,.04);
+    border:1px solid var(--border);
+    padding:7px 10px;
+    border-radius:20px;
+}
+
+.status-dot{
+    width:7px;height:7px;
+    border-radius:50%;
+    background:#8b95a5;
+}
+
+.status.online{color:var(--green)}
+.status.online .status-dot{
+    background:var(--green);
+    box-shadow:0 0 9px rgba(72,214,160,.5);
+}
+
+.chat-area{
+    margin:0 17px;
+    min-height:260px;
+    background:#091323;
+    border:1px solid var(--border);
+    border-radius:15px;
+    padding:20px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+}
+
+.chat-symbol{
+    width:60px;height:60px;
+    display:grid;place-items:center;
+    border-radius:20px;
+    background:rgba(230,189,112,.1);
+    font-size:27px;
+    margin-bottom:15px;
+}
+
+.chat-area h3{font-size:16px;margin-bottom:9px}
+.chat-area p{
+    max-width:380px;
+    color:var(--muted);
+    font-size:12px;
+    line-height:1.7;
+}
+
+.chat-note{
+    display:inline-block;
+    margin-top:16px;
+    padding:8px 12px;
+    border-radius:9px;
+    color:var(--gold);
+    background:rgba(230,189,112,.08);
+    border:1px solid rgba(230,189,112,.15);
+    font-size:10px;
+}
+
+.chat-composer{
+    display:flex;
+    gap:10px;
+    padding:17px;
+}
+
+.chat-composer input{
+    min-width:0;
+    flex:1;
+    background:#091323;
+    color:var(--text);
+    border:1px solid var(--border);
+    border-radius:11px;
+    padding:13px;
+    font-size:12px;
+}
+
+.chat-composer button{
+    border:0;
+    border-radius:11px;
+    padding:0 17px;
+    background:#394354;
+    color:#b9c1ce;
+    font-size:12px;
+    font-weight:700;
+    cursor:not-allowed;
+}
+
+.priority{
+    padding:21px;
+    margin-bottom:17px;
+    background:linear-gradient(135deg,rgba(230,189,112,.13),rgba(237,141,165,.08));
+    border:1px solid rgba(230,189,112,.2);
+    border-radius:18px;
+}
+
+.priority-icon{font-size:23px;margin-bottom:12px}
+.priority h3{font-size:15px;margin-bottom:8px}
+.priority p{
+    color:var(--muted);
+    font-size:12px;
+    line-height:1.6;
+    margin-bottom:16px;
+}
+
+.priority button{
+    width:100%;
+    padding:13px;
+    border:0;
+    border-radius:11px;
+    background:linear-gradient(135deg,var(--gold),#f0d49b);
+    color:#172033;
+    font-weight:800;
+    font-size:12px;
+}
+
+.side-card{padding:20px;margin-bottom:17px}
+.side-card h3{font-size:14px;margin-bottom:15px}
+
+.help-list{
+    list-style:none;
+    display:grid;
+    gap:9px;
+}
+
+.help-list button{
+    width:100%;
+    text-align:left;
+    border:1px solid var(--border);
+    background:#0c1728;
+    color:var(--text);
+    border-radius:11px;
+    padding:13px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    font-size:12px;
+    transition:.2s;
+}
+
+.help-list button:hover{
+    border-color:rgba(230,189,112,.5);
+    background:#142238;
+}
+
+.help-list button span:first-child{
+    display:flex;
+    align-items:center;
+    gap:10px;
+}
+
+.arrow{color:var(--gold);font-size:17px}
+
+.contact-option{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    padding:12px 0;
+    border-bottom:1px solid var(--border);
+}
+
+.contact-option:last-child{border:0}
+.contact-option strong{font-size:11px}
+.contact-option small{
+    display:block;
+    color:var(--muted);
+    font-size:10px;
+    margin-top:4px;
+}
+
+.contact-option a{
+    text-decoration:none;
+    color:var(--green);
+    font-size:11px;
+    font-weight:700;
+}
+
+.bottom-nav{
+    position:fixed;
+    bottom:0;left:0;right:0;
+    z-index:30;
+    display:flex;
+    justify-content:space-around;
+    background:rgba(8,15,29,.96);
+    border-top:1px solid var(--border);
+    padding:11px 5px calc(11px + env(safe-area-inset-bottom));
+    backdrop-filter:blur(15px);
+}
+
+.bottom-nav a{
+    min-width:55px;
+    text-align:center;
+    text-decoration:none;
+    color:var(--muted);
+    font-size:10px;
+    font-weight:700;
+}
+
+.bottom-nav a span{
+    display:block;
+    font-size:20px;
+    margin-bottom:5px;
+}
+
+.bottom-nav a.active{color:var(--gold)}
+
+.modal{
+    display:none;
+    position:fixed;
+    inset:0;
+    z-index:50;
+    background:rgba(0,0,0,.75);
+    padding:20px;
+    align-items:center;
+    justify-content:center;
+}
+
+.modal.open{display:flex}
+
+.modal-content{
+    width:min(450px,100%);
+    background:#111e31;
+    border:1px solid var(--border);
+    border-radius:18px;
+    padding:24px;
+    position:relative;
+}
+
+.modal-content h3{font-size:17px;margin-bottom:12px}
+.modal-content p{
+    color:var(--muted);
+    font-size:13px;
+    line-height:1.7;
+}
+.close-modal{
+    position:absolute;
+    right:17px;top:15px;
+    background:transparent;
+    border:0;
+    color:var(--muted);
+    font-size:23px;
+}
+
+
+/* Live support chat */
+.chat-area.live-chat {
+    display:block;
+    min-height:300px;
+    max-height:480px;
+    overflow-y:auto;
+    text-align:left;
+    padding:16px;
+}
+.support-message {
+    max-width:85%;
+    width:fit-content;
+    padding:12px 14px;
+    border-radius:13px;
+    margin-bottom:12px;
+    font-size:12px;
+    line-height:1.6;
+    overflow-wrap:anywhere;
+    white-space:pre-wrap;
+}
+.support-message.member {
+    margin-left:auto;
+    background:rgba(230,189,112,.15);
+    border:1px solid rgba(230,189,112,.25);
+}
+.support-message.admin {
+    margin-right:auto;
+    background:#14243a;
+    border:1px solid var(--border);
+}
+.support-message small {
+    display:block;
+    color:var(--muted);
+    font-size:9px;
+    margin-top:6px;
+}
+.support-empty {
+    text-align:center;
+    color:var(--muted);
+    font-size:12px;
+    line-height:1.7;
+    padding:45px 10px;
+}
+.chat-composer input:disabled,
+.chat-composer button:disabled {
+    opacity:.55;
+}
+.chat-composer button {
+    background:linear-gradient(135deg,var(--gold),#f0d49b);
+    color:#172033;
+    cursor:pointer;
+}
+@media(max-width:800px){
+    .support-layout{grid-template-columns:1fr}
+    .container{margin:25px auto}
+}
+
+@media(max-width:480px){
+    .header-tag{font-size:9px;padding:7px 9px}
+    .chat-area{min-height:230px;padding:16px}
+    .chat-composer{padding:12px}
+}
+</style>
+<script src="js/config.js"></script>
 </head>
+
 <body>
 
-    <div class="top-bar">
-        <h2>🛟 Help Desk</h2>
-    </div>
-
-    <div class="help-container">
-        
-        <div class="intro-section">
-            <h1>How can we help you today?</h1>
-            <p>Our global support team is dedicated to helping you find meaningful connections safely and quickly.</p>
-        </div>
-
-        <div class="priority-box">
-            <h3>⚡ Fast Connection</h3>
-            <p>Experiencing a technical issue or urgent concern? Click below to request priority support from our admin team.</p>
-            <button id="fastConnBtn" class="priority-btn" onclick="requestPriority()">Request Priority Support</button>
-        </div>
-
-        <div class="support-grid">
-            <div class="support-card">
-                <h3>🇬🇧 UK Support</h3>
-                <p>Mon-Fri, 9am - 5pm GMT</p>
-                <a class="btn" href="https://wa.me/447529576642">Chat on WhatsApp</a>
-            </div>
-            <div class="support-card">
-                <h3>🇵🇭 PH Support</h3>
-                <p>Mon-Fri, 9am - 5pm PHT</p>
-                <a class="btn" href="https://wa.me/639090312359">Chat on WhatsApp</a>
-            </div>
-        </div>
-
-        <div class="info-section">
-            <h3>📖 Resources & Guidelines</h3>
-            <ul class="help-list">
-                <li onclick="showInfo('safety')">🛡️ Safety & Privacy Tips</li>
-                <li onclick="showInfo('membership')">💎 Premium Membership & Payments</li>
-                <li onclick="showInfo('verification')">✔️ How to get Verified</li>
-                <li onclick="showInfo('report')">🚩 Report Misconduct</li>
-            </ul>
+<header class="top-bar">
+    <div class="brand">
+        <div class="brand-icon">✦</div>
+        <div>
+            <h2>Global Connect</h2>
+            <p>Member Support Centre</p>
         </div>
     </div>
+    <div class="header-tag">♡ WE'RE HERE TO HELP</div>
+</header>
 
-    <nav class="bottom-nav">
-        <a href="discover.html"><div>🏠</div><small>Discover</small></a>
-        <a href="mymatches.html"><div>❤️</div><small>Matches</small></a>
-        <a href="helpdesk.html" class="active"><div>🛟</div><small>Help</small></a>
-        <a href="messages.html"><div>💬</div><small>Messages</small></a>
-        <a href="profile.html"><div>👤</div><small>Profile</small></a>
-    </nav>
+<main class="container">
 
-    <script src="js/helpdesk.js"></script>
+    <section class="heading">
+        <div class="eyebrow">Help & Support</div>
+        <h1>How can we help you? 💬</h1>
+        <p>
+            Need assistance with your account, membership or connections?
+            Our support team is here to help you.
+        </p>
+    </section>
+
+    <div class="support-layout">
+
+        <section class="card">
+            <div class="card-heading">
+                <h3>💬 Contact Global Connect Admin</h3>
+                <p>Get personal assistance directly from our administration team.</p>
+            </div>
+
+            <div class="admin-profile">
+                <div class="admin-avatar">🛡️</div>
+                <div class="admin-details">
+                    <h4>Global Connect Support</h4>
+                    <p>Official Administration Team</p>
+                </div>
+                <div class="status" id="adminStatus">
+                    <span class="status-dot"></span>
+                    <span id="adminStatusText">Status unavailable</span>
+                </div>
+            </div>
+
+            <div class="chat-area live-chat" id="supportMessages" aria-live="polite">
+    <div class="support-empty">Loading your private support conversations...</div>
+</div>
+
+<div class="chat-composer">
+    <input
+        type="text"
+        id="supportMessageInput"
+        placeholder="Write a message to support..."
+        maxlength="5000"
+        autocomplete="off"
+    >
+    <button type="button" id="supportSendButton">Send</button>
+</div>
+        </section>
+
+        <aside>
+
+            <section class="priority">
+                <div class="priority-icon">⚡</div>
+                <h3>Priority Support</h3>
+                <p>
+                    Have an urgent account issue, payment problem or safety
+                    concern? Submit a priority support request so the team
+                    can review it.
+                </p>
+                <button type="button" onclick="openSupportInfo()">
+                    Request Priority Support
+                </button>
+            </section>
+
+            <section class="card side-card">
+                <h3>Help Topics</h3>
+                <ul class="help-list">
+                    <li>
+                        <button type="button" onclick="showInfo('safety')">
+                            <span>🛡️ Safety & Privacy</span><span class="arrow">›</span>
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" onclick="showInfo('membership')">
+                            <span>💎 Premium & Payments</span><span class="arrow">›</span>
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" onclick="showInfo('verification')">
+                            <span>✓ Account Verification</span><span class="arrow">›</span>
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" onclick="showInfo('report')">
+                            <span>🚩 Report Misconduct</span><span class="arrow">›</span>
+                        </button>
+                    </li>
+                </ul>
+            </section>
+
+            <section class="card side-card">
+                <h3>Other Ways to Reach Us</h3>
+
+                <div class="contact-option">
+                    <div>
+                        <strong>UK Support</strong>
+                        <small>WhatsApp assistance</small>
+                    </div>
+                    <a href="https://wa.me/447529576642" target="_blank" rel="noopener noreferrer">Contact ↗</a>
+                </div>
+
+                <div class="contact-option">
+                    <div>
+                        <strong>Philippines Support</strong>
+                        <small>WhatsApp assistance</small>
+                    </div>
+                    <a href="https://wa.me/639090312359" target="_blank" rel="noopener noreferrer">Contact ↗</a>
+                </div>
+            </section>
+
+        </aside>
+    </div>
+</main>
+
+<nav class="bottom-nav">
+    <a href="discover.html"><span>♡</span>Discover</a>
+    <a href="mymatches.html"><span>💞</span>Matches</a>
+    <a href="helpdesk.html" class="active"><span>✦</span>Help</a>
+    <a href="messages.html"><span>✉</span>Messages</a>
+    <a href="profile.html"><span>♙</span>Profile</a>
+</nav>
+
+<div class="modal" id="infoModal" onclick="closeModalOutside(event)">
+    <div class="modal-content">
+        <button class="close-modal" type="button" onclick="closeInfo()" aria-label="Close modal">×</button>
+        <h3 id="modalTitle">Help topic</h3>
+        <p id="modalText"></p>
+    </div>
+</div>
+
+<script>
+const helpTopics = {
+    safety: {
+        title: "🛡️ Safety & Privacy",
+        text: "Never share your password, verification codes or sensitive financial information with another member. Be careful when communicating with people you have not met. Report suspicious accounts or behaviour to the administration team."
+    },
+    membership: {
+        title: "💎 Premium Membership & Payments",
+        text: "Premium membership payments will be processed securely through Paystack. Keep your payment reference and contact support if a payment succeeds but your membership does not update. Never send payment to another member."
+    },
+    verification: {
+        title: "✓ Account Verification",
+        text: "Complete the account verification process using the information requested on the verification page. Make sure your submitted details and documents are clear and accurate. The verification team will review your submission."
+    },
+    report: {
+        title: "🚩 Report Misconduct",
+        text: "If a member harasses you, sends suspicious links, requests money or behaves inappropriately, report the account. Include relevant details so the administration team can investigate."
+    }
+};
+
+function showInfo(topic) {
+    const item = helpTopics[topic];
+    if (!item) return;
+
+    document.getElementById("modalTitle").textContent = item.title;
+    document.getElementById("modalText").textContent = item.text;
+    document.getElementById("infoModal").classList.add("open");
+}
+
+function closeInfo() {
+    document.getElementById("infoModal").classList.remove("open");
+}
+
+function closeModalOutside(event) {
+    if (event.target.id === "infoModal") closeInfo();
+}
+
+function openSupportInfo() {
+    document.getElementById("modalTitle").textContent = "⚡ Priority Support";
+    document.getElementById("modalText").textContent =
+        "Priority support requests will be submitted directly to the administration team once the support backend is connected. The request form and tracking status will be activated during the backend integration.";
+    document.getElementById("infoModal").classList.add("open");
+}
+
+// ====================
+// LIVE MEMBER SUPPORT CHAT
+// ====================
+
+const supportAPI = window.GC_API_BASE;
+const supportToken = localStorage.getItem("access_token");
+const supportUserId = localStorage.getItem("userId");
+
+let supportConversation = null;
+let supportLoading = false;
+let supportSending = false;
+
+const supportMessagesBox = document.getElementById("supportMessages");
+const supportInput = document.getElementById("supportMessageInput");
+const supportSendButton = document.getElementById("supportSendButton");
+
+function supportHeaders() {
+    return {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${supportToken}`
+    };
+}
+
+function setSupportStatus(message, connected = false) {
+    const status = document.getElementById("adminStatus");
+    const statusText = document.getElementById("adminStatusText");
+
+    statusText.textContent = message;
+    status.classList.toggle("online", connected);
+}
+
+function showSupportEmpty(message) {
+    supportMessagesBox.innerHTML = "";
+    const empty = document.createElement("div");
+    empty.className = "support-empty";
+    empty.textContent = message;
+    supportMessagesBox.appendChild(empty);
+}
+
+function addSupportMessage(item) {
+    const wrapper = document.createElement("div");
+    const isMember = item.sender_id === supportUserId;
+
+    wrapper.className = "support-message " + (isMember ? "member" : "admin");
+
+    const messageText = document.createElement("div");
+    messageText.textContent = item.message || "";
+    wrapper.appendChild(messageText);
+
+    const meta = document.createElement("small");
+    const date = item.created_at ? new Date(item.created_at) : null;
+
+    meta.textContent =
+        (isMember ? "You" : "Global Connect Support") +
+        (date && !isNaN(date) ? " · " + date.toLocaleString() : "");
+
+    wrapper.appendChild(meta);
+    supportMessagesBox.appendChild(wrapper);
+}
+
+async function loadSupportMessages() {
+    if (!supportConversation || supportLoading) return;
+
+    supportLoading = true;
+
+    try {
+        const response = await fetch(
+            `${supportAPI}/api/support/conversations/${encodeURIComponent(supportConversation.id)}/messages`,
+            { headers: supportHeaders() }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || "Unable to load messages.");
+        }
+
+        supportMessagesBox.innerHTML = "";
+
+        if (!result.messages || result.messages.length === 0) {
+            showSupportEmpty("Your conversation is ready. Send a message and our support team will respond here.");
+        } else {
+            result.messages.forEach(addSupportMessage);
+        }
+
+        supportMessagesBox.scrollTop = supportMessagesBox.scrollHeight;
+
+    } catch (error) {
+        console.error("Support messages error:", error);
+    } finally {
+        supportLoading = false;
+    }
+}
+
+async function loadSupportConversations() {
+    if (!supportToken || !supportUserId) {
+        setSupportStatus("Sign in required");
+        showSupportEmpty("Please sign in to access private support.");
+        supportInput.disabled = true;
+        supportSendButton.disabled = true;
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            `${supportAPI}/api/support/conversations`,
+            { headers: supportHeaders() }
+        );
+
+        const result = await response.json();
+
+        if (response.status === 401) {
+            setSupportStatus("Session expired");
+            showSupportEmpty("Your session has expired. Please sign in again.");
+            return;
+        }
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || "Unable to load support.");
+        }
+
+        const conversations = result.conversations || [];
+
+        supportConversation = conversations.length ? conversations[0] : null;
+
+        setSupportStatus("Support chat ready", true);
+        supportInput.disabled = false;
+        supportSendButton.disabled = false;
+
+        if (supportConversation) {
+            await loadSupportMessages();
+        } else {
+            showSupportEmpty("Welcome to Global Connect Support. Send a message to start a private conversation with our administration team.");
+        }
+
+    } catch (error) {
+        console.error("Support loading error:", error);
+        setSupportStatus("Connection unavailable");
+        showSupportEmpty("Unable to connect to support. Please try again.");
+    }
+}
+
+async function createSupportConversation(subject) {
+    const response = await fetch(`${supportAPI}/api/support/conversations`, {
+        method: "POST",
+        headers: supportHeaders(),
+        body: JSON.stringify({ subject })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+        throw new Error(result.message || "Could not start support conversation.");
+    }
+
+    supportConversation = result.conversation;
+    return supportConversation;
+}
+
+async function sendSupportMessage(message, subject = "Member support") {
+    if (supportSending) return;
+
+    const cleanMessage = String(message || "").trim();
+    if (!cleanMessage) return;
+
+    if (!supportToken || !supportUserId) {
+        alert("Please sign in before contacting support.");
+        return;
+    }
+
+    supportSending = true;
+    supportSendButton.disabled = true;
+
+    try {
+        if (!supportConversation) {
+            await createSupportConversation(subject);
+        }
+
+        const response = await fetch(
+            `${supportAPI}/api/support/conversations/${encodeURIComponent(supportConversation.id)}/messages`,
+            {
+                method: "POST",
+                headers: supportHeaders(),
+                body: JSON.stringify({ message: cleanMessage })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || "Message could not be sent.");
+        }
+
+        supportInput.value = "";
+        await loadSupportMessages();
+
+    } catch (error) {
+        console.error("Send support message error:", error);
+        alert(error.message || "Unable to send your message.");
+    } finally {
+        supportSending = false;
+        supportSendButton.disabled = false;
+    }
+}
+
+supportSendButton.addEventListener("click", () => {
+    sendSupportMessage(supportInput.value);
+});
+
+supportInput.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+        event.preventDefault();
+        sendSupportMessage(supportInput.value);
+    }
+});
+
+// Priority support creates a conversation with a priority subject.
+async function openSupportInfo() {
+    if (!supportToken || !supportUserId) {
+        alert("Please sign in before requesting priority support.");
+        return;
+    }
+
+    const reason = prompt(
+        "Briefly describe your urgent issue (payment, account or safety):"
+    );
+
+    if (!reason || !reason.trim()) return;
+
+    try {
+        const conversation = await createSupportConversation(
+            "PRIORITY - " + reason.trim().slice(0, 95)
+        );
+
+        await sendSupportMessage(
+            "PRIORITY SUPPORT REQUEST\n\n" + reason.trim(),
+            conversation.subject
+        );
+
+        document.getElementById("infoModal").classList.remove("open");
+        alert("Your priority support request has been submitted.");
+
+    } catch (error) {
+        console.error("Priority support error:", error);
+        alert(error.message || "Unable to submit your priority request.");
+    }
+}
+
+loadSupportConversations();
+
+// Refresh messages periodically to show admin replies.
+setInterval(() => {
+    if (supportConversation && !document.hidden) {
+        loadSupportMessages();
+    }
+}, 5000);
+
+</script>
+
 </body>
 </html>

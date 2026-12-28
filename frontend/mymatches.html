@@ -3,33 +3,1274 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Matches</title>
-    <link rel="stylesheet" href="css/common.css">
-    <link rel="stylesheet" href="css/mymatches.css">
+    <meta name="theme-color" content="#080f1d">
+    <title>My Matches | Global Connect</title>
+
+    <style>
+        :root {
+            --bg: #080f1d;
+            --panel: #111e31;
+            --panel2: #14243a;
+            --gold: #e6bd70;
+            --rose: #ed8da5;
+            --text: #f5f6fa;
+            --muted: #9aa8bb;
+            --green: #48d6a0;
+            --danger: #ff7b8e;
+            --border: rgba(255,255,255,.09);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            padding-bottom: 100px;
+            background:
+                radial-gradient(circle at 5% 0%, rgba(237,141,165,.09), transparent 28%),
+                radial-gradient(circle at 95% 5%, rgba(230,189,112,.08), transparent 28%),
+                var(--bg);
+            color: var(--text);
+            font-family: Inter, "Segoe UI", Arial, sans-serif;
+        }
+
+        button {
+            font: inherit;
+            cursor: pointer;
+        }
+
+        .top-bar {
+            min-height: 72px;
+            padding: 13px 6%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(8,15,29,.9);
+            backdrop-filter: blur(15px);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .brand-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            width: 42px;
+            height: 42px;
+            display: grid;
+            place-items: center;
+            background: rgba(237,141,165,.1);
+            border: 1px solid rgba(237,141,165,.2);
+            border-radius: 13px;
+            font-size: 20px;
+        }
+
+        .top-bar h2 {
+            font-size: 18px;
+        }
+
+        .top-bar p {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 4px;
+        }
+
+        #vipBadge {
+            border: 1px solid rgba(230,189,112,.35);
+            background: rgba(230,189,112,.09);
+            color: var(--gold);
+            padding: 8px 13px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 850;
+            letter-spacing: 1px;
+        }
+
+        .page-container {
+            width: min(1120px, 92%);
+            margin: 30px auto;
+        }
+
+        .welcome-section {
+            margin-bottom: 25px;
+        }
+
+        .eyebrow {
+            color: var(--rose);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+
+        .welcome-section h1 {
+            font-size: clamp(25px, 5vw, 35px);
+            margin-bottom: 9px;
+        }
+
+        .welcome-section p {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.7;
+            max-width: 570px;
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 13px;
+            margin-bottom: 27px;
+        }
+
+        .stat-card {
+            background: linear-gradient(140deg, #14243a, #101a2b);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 17px;
+        }
+
+        .stat-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .stat-icon {
+            font-size: 19px;
+        }
+
+        .stat-card small {
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .stat-card strong {
+            font-size: 25px;
+            color: var(--gold);
+        }
+
+        .section-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .section-title h2 {
+            font-size: 17px;
+        }
+
+        .section-title span {
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .match-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 9px;
+            margin-bottom: 18px;
+        }
+
+        .filter-btn {
+            border: 1px solid var(--border);
+            background: rgba(17,30,49,.85);
+            color: var(--muted);
+            padding: 10px 17px;
+            border-radius: 22px;
+            font-size: 11px;
+            font-weight: 800;
+            transition: .2s;
+        }
+
+        .filter-btn:hover {
+            border-color: rgba(230,189,112,.45);
+            color: var(--gold);
+        }
+
+        .filter-btn.active {
+            background: linear-gradient(135deg, #e6bd70, #f0d49b);
+            border-color: transparent;
+            color: #172033;
+        }
+
+        .matches-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 19px;
+        }
+
+        .match-card {
+            background: linear-gradient(155deg, #15243a, #101a2a);
+            border: 1px solid var(--border);
+            border-radius: 19px;
+            overflow: hidden;
+            transition: transform .2s, border-color .2s;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .match-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(230,189,112,.4);
+        }
+
+        .match-photo-wrap {
+            position: relative;
+            height: 225px;
+            background: #18263b;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .match-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform .25s ease;
+        }
+
+        .match-photo-wrap:hover .match-img {
+            transform: scale(1.03);
+        }
+
+        .connection-label {
+            position: absolute;
+            left: 12px;
+            bottom: 12px;
+            background: rgba(8,15,29,.88);
+            border: 1px solid rgba(255,255,255,.15);
+            color: var(--gold);
+            padding: 7px 11px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 750;
+            backdrop-filter: blur(8px);
+        }
+
+        .photo-count-badge {
+            position: absolute;
+            right: 12px;
+            bottom: 12px;
+            background: rgba(8,15,29,.88);
+            border: 1px solid rgba(255,255,255,.16);
+            color: var(--text);
+            padding: 7px 10px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 750;
+            backdrop-filter: blur(8px);
+        }
+
+        .match-content {
+            padding: 17px;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+
+        .match-name-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+            margin-bottom: 13px;
+        }
+
+        .match-name-row h3 {
+            font-size: 17px;
+            line-height: 1.4;
+        }
+
+        .member-type-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 7px;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 9px;
+            font-weight: 850;
+            letter-spacing: .6px;
+            background: rgba(154,168,187,.12);
+            color: #c1ccda;
+            border: 1px solid rgba(154,168,187,.2);
+        }
+
+        .member-type-badge.vip {
+            background: rgba(230,189,112,.12);
+            color: var(--gold);
+            border-color: rgba(230,189,112,.35);
+        }
+
+        .match-status {
+            flex-shrink: 0;
+            border-radius: 20px;
+            padding: 6px 9px;
+            font-size: 9px;
+            font-weight: 800;
+            background: rgba(230,189,112,.1);
+            color: var(--gold);
+        }
+
+        .match-status.accepted {
+            color: var(--green);
+            background: rgba(72,214,160,.12);
+        }
+
+        .match-status.pending {
+            color: var(--gold);
+            background: rgba(230,189,112,.12);
+        }
+
+        .match-status.rejected {
+            color: #ff9292;
+            background: rgba(255,100,100,.12);
+        }
+
+        .match-info {
+            display: grid;
+            gap: 9px;
+            margin-bottom: 17px;
+        }
+
+        .match-info p {
+            color: #c1ccda;
+            font-size: 12px;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+
+        .match-info span {
+            margin-right: 7px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 9px;
+            margin-top: auto;
+        }
+
+        .msg-btn,
+        .accept-btn,
+        .reject-btn {
+            flex: 1;
+            border: none;
+            padding: 12px;
+            border-radius: 11px;
+            font-weight: 850;
+            font-size: 11px;
+            transition: .2s;
+        }
+
+        .msg-btn {
+            background: linear-gradient(135deg, #e6bd70, #f0d49b);
+            color: #172033;
+        }
+
+        .msg-btn:hover:not(:disabled) {
+            filter: brightness(1.08);
+        }
+
+        .msg-btn:disabled {
+            background: #26344a;
+            color: #9aa8bb;
+            cursor: not-allowed;
+        }
+
+        .accept-btn {
+            background: linear-gradient(135deg, #48d6a0, #77e6bd);
+            color: #0b1c17;
+        }
+
+        .accept-btn:hover:not(:disabled) {
+            filter: brightness(1.06);
+        }
+
+        .reject-btn {
+            background: rgba(255,123,142,.14);
+            border: 1px solid rgba(255,123,142,.35);
+            color: #ff9aa8;
+        }
+
+        .reject-btn:hover:not(:disabled) {
+            background: rgba(255,123,142,.24);
+        }
+
+        .accept-btn:disabled,
+        .reject-btn:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+        .empty-state,
+        .error-state,
+        .loading-state {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 55px 20px;
+            background: rgba(17,30,49,.8);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+        }
+
+        .empty-icon {
+            font-size: 43px;
+            margin-bottom: 15px;
+        }
+
+        .empty-state h3,
+        .error-state h3 {
+            font-size: 18px;
+            margin-bottom: 9px;
+        }
+
+        .empty-state p,
+        .error-state p,
+        .loading-state p {
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.7;
+            max-width: 400px;
+            margin: 0 auto 17px;
+        }
+
+        .discover-btn,
+        .retry-btn {
+            display: inline-block;
+            border: 0;
+            border-radius: 11px;
+            background: linear-gradient(135deg, #e6bd70, #f0d49b);
+            color: #172033;
+            padding: 12px 20px;
+            font-size: 11px;
+            font-weight: 850;
+            text-decoration: none;
+        }
+
+        .spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid rgba(255,255,255,.1);
+            border-top-color: var(--gold);
+            border-radius: 50%;
+            animation: spin .8s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .viewer-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: rgba(5,9,18,.92);
+            backdrop-filter: blur(12px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .viewer-modal.open {
+            display: flex;
+        }
+
+        .viewer-dialog {
+            width: min(760px, 100%);
+            background: #0f1b2e;
+            border: 1px solid rgba(230,189,112,.25);
+            border-radius: 22px;
+            overflow: hidden;
+            box-shadow: 0 24px 60px rgba(0,0,0,.55);
+        }
+
+        .viewer-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .viewer-title strong {
+            display: block;
+            font-size: 15px;
+        }
+
+        .viewer-title span {
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .viewer-close {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,.06);
+            color: var(--text);
+            font-size: 18px;
+            display: grid;
+            place-items: center;
+        }
+
+        .viewer-stage {
+            position: relative;
+            background: #080f1d;
+            height: min(62vh, 520px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .viewer-stage img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+
+        .viewer-nav {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 1px solid rgba(255,255,255,.18);
+            background: rgba(8,15,29,.82);
+            color: var(--gold);
+            font-size: 20px;
+            display: grid;
+            place-items: center;
+        }
+
+        .viewer-nav.prev { left: 14px; }
+        .viewer-nav.next { right: 14px; }
+
+        .viewer-nav:disabled {
+            opacity: .3;
+            cursor: not-allowed;
+        }
+
+        .viewer-thumbs {
+            display: flex;
+            gap: 8px;
+            padding: 12px 18px;
+            overflow-x: auto;
+            border-top: 1px solid var(--border);
+            background: #0c1626;
+        }
+
+        .viewer-thumb {
+            width: 56px;
+            height: 56px;
+            flex-shrink: 0;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 2px solid transparent;
+            padding: 0;
+            background: none;
+        }
+
+        .viewer-thumb.active {
+            border-color: var(--gold);
+        }
+
+        .viewer-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translate(-50%, -14px);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 90;
+            background: #14243a;
+            border: 1px solid rgba(230,189,112,.35);
+            color: var(--text);
+            padding: 11px 18px;
+            border-radius: 12px;
+            font-size: 12px;
+            transition: .25s;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+
+        .ai-float {
+            position: fixed;
+            right: 20px;
+            bottom: 95px;
+            width: 51px;
+            height: 51px;
+            border: none;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #e6bd70, #ed8da5);
+            color: #172033;
+            font-size: 22px;
+            box-shadow: 0 7px 25px rgba(0,0,0,.3);
+            z-index: 5;
+        }
+
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            min-height: 70px;
+            padding: 9px 3% calc(9px + env(safe-area-inset-bottom));
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            background: rgba(9,17,31,.96);
+            border-top: 1px solid var(--border);
+            backdrop-filter: blur(15px);
+            z-index: 20;
+        }
+
+        .bottom-nav a {
+            color: var(--muted);
+            text-align: center;
+            text-decoration: none;
+            min-width: 55px;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .bottom-nav a span {
+            display: block;
+            font-size: 20px;
+            margin-bottom: 5px;
+        }
+
+        .bottom-nav a.active {
+            color: var(--gold);
+        }
+
+        @media(max-width: 850px) {
+            .matches-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media(max-width: 540px) {
+            .top-bar {
+                padding: 12px 4%;
+            }
+
+            .page-container {
+                margin-top: 24px;
+            }
+
+            .match-filters {
+                gap: 7px;
+            }
+
+            .filter-btn {
+                padding: 9px 13px;
+                font-size: 10px;
+            }
+
+            .matches-grid {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+
+            .match-photo-wrap {
+                height: 260px;
+            }
+
+            .stats-row {
+                gap: 9px;
+            }
+
+            .stat-card {
+                padding: 13px;
+            }
+
+            .bottom-nav {
+                padding-left: 1%;
+                padding-right: 1%;
+            }
+
+            .bottom-nav a {
+                min-width: 48px;
+                font-size: 9px;
+            }
+
+            .bottom-nav a span {
+                font-size: 18px;
+            }
+        }
+    </style>
 </head>
 
 <body>
 
-    <div class="top-bar">
-        <h2>❤️ My Matches</h2>
-        <div id="vipBadge">FREE</div>
+<div id="toast" class="toast"></div>
+
+<header class="top-bar">
+    <div class="brand-area">
+        <div class="brand-icon">♥</div>
+        <div>
+            <h2>My Matches</h2>
+            <p>Your connections, your journey.</p>
+        </div>
     </div>
 
-    <!-- The grid container where JS will inject the match cards -->
-    <div class="matches-grid" id="matchesGrid">
-        <!-- Matches will be loaded here -->
+    <div id="vipBadge">FREE</div>
+</header>
+
+<main class="page-container">
+
+    <section class="welcome-section">
+        <div class="eyebrow">Meaningful connections</div>
+        <h1>Your Matches ♡</h1>
+        <p>
+            Every meaningful connection starts somewhere.
+            Review incoming requests, track outgoing ones, and browse member galleries.
+        </p>
+    </section>
+
+    <section class="stats-row">
+        <div class="stat-card">
+            <div class="stat-top">
+                <small>Total Connections</small>
+                <span class="stat-icon">💞</span>
+            </div>
+            <strong id="totalMatches">—</strong>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-top">
+                <small>Accepted Connections</small>
+                <span class="stat-icon">💬</span>
+            </div>
+            <strong id="acceptedMatches">—</strong>
+        </div>
+    </section>
+
+    <div class="section-title">
+        <h2>Your Connections</h2>
+        <span id="matchCount">Loading...</span>
     </div>
 
-    <div class="ai-float">🤖</div>
+    <div class="match-filters" role="tablist" aria-label="Filter matches">
+        <button type="button" class="filter-btn active" data-filter="all">All</button>
+        <button type="button" class="filter-btn" data-filter="accepted">Accepted</button>
+        <button type="button" class="filter-btn" data-filter="pending">Pending</button>
+        <button type="button" class="filter-btn" data-filter="rejected">Rejected</button>
+    </div>
 
-    <nav class="bottom-nav">
-        <a href="discover.html"><div>🏠</div><small>Discover</small></a>
-        <a href="mymatches.html" class="active"><div>❤️</div><small>Matches</small></a>
-        <a href="helpdesk.html"><div>🛟</div><small>Help</small></a>
-        <a href="messages.html"><div>💬</div><small>Messages</small></a>
-        <a href="profile.html"><div>👤</div><small>Profile</small></a>
-    </nav>
+    <section class="matches-grid" id="matchesGrid">
+        <div class="loading-state">
+            <div class="spinner"></div>
+            <p>Finding your connections...</p>
+        </div>
+    </section>
 
-    <script src="js/mymatches.js"></script>
+</main>
+
+<!-- Read-Only Member Photo Viewer -->
+<div class="viewer-modal" id="photoViewer" role="dialog" aria-modal="true" aria-labelledby="viewerName">
+    <div class="viewer-dialog">
+        <div class="viewer-header">
+            <div class="viewer-title">
+                <strong id="viewerName">Member Gallery</strong>
+                <span id="viewerCounter">Photo 1 of 1</span>
+            </div>
+            <button class="viewer-close" type="button" id="viewerClose" aria-label="Close photo viewer">×</button>
+        </div>
+
+        <div class="viewer-stage">
+            <button class="viewer-nav prev" type="button" id="viewerPrev" aria-label="Previous photo">‹</button>
+            <img id="viewerImage" src="" alt="Member photo">
+            <button class="viewer-nav next" type="button" id="viewerNext" aria-label="Next photo">›</button>
+        </div>
+
+        <div class="viewer-thumbs" id="viewerThumbs"></div>
+    </div>
+</div>
+
+<button class="ai-float" type="button" onclick="window.location.href='helpdesk.html'" title="Help and support">✦</button>
+
+<nav class="bottom-nav">
+    <a href="discover.html"><span>♡</span>Discover</a>
+    <a href="mymatches.html" class="active"><span>💞</span>Matches</a>
+    <a href="helpdesk.html"><span>✦</span>Help</a>
+    <a href="messages.html"><span>✉</span>Messages</a>
+    <a href="profile.html"><span>♙</span>Profile</a>
+</nav>
+
+<script src="js/config.js"></script>
+<script>
+    const API = window.GC_API_BASE || "http://localhost:3001";
+    const userId = localStorage.getItem("userId");
+    const token = localStorage.getItem("access_token");
+
+    const grid = document.getElementById("matchesGrid");
+    const totalMatches = document.getElementById("totalMatches");
+    const acceptedMatches = document.getElementById("acceptedMatches");
+    const matchCount = document.getElementById("matchCount");
+    const vipBadge = document.getElementById("vipBadge");
+    const filterButtons = [...document.querySelectorAll(".filter-btn[data-filter]")];
+
+    const viewerModal = document.getElementById("photoViewer");
+    const viewerName = document.getElementById("viewerName");
+    const viewerCounter = document.getElementById("viewerCounter");
+    const viewerImage = document.getElementById("viewerImage");
+    const viewerThumbs = document.getElementById("viewerThumbs");
+    const viewerPrev = document.getElementById("viewerPrev");
+    const viewerNext = document.getElementById("viewerNext");
+    const viewerClose = document.getElementById("viewerClose");
+
+    let isVip = false;
+    let uniqueMatches = [];
+    let activeFilter = "all";
+    let activeGallery = { name: "", photos: [], index: 0 };
+    let touchStartX = 0;
+
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, char => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        })[char]);
+    }
+
+    function showToast(message) {
+        const toast = document.getElementById("toast");
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(showToast.timer);
+        showToast.timer = setTimeout(() => toast.classList.remove("show"), 2600);
+    }
+
+    function resolveUrl(path, name) {
+        if (path) {
+            if (/^https?:\/\//i.test(path)) return path;
+            return API + (path.startsWith("/") ? path : "/" + path);
+        }
+        return "https://ui-avatars.com/api/?name=" +
+            encodeURIComponent(name || "Member") +
+            "&background=142238&color=e6bd70";
+    }
+
+    async function loadVipStatus() {
+        if (!token) {
+            isVip = false;
+            vipBadge.textContent = "FREE";
+            return;
+        }
+        try {
+            const res = await fetch(`${API}/api/vip/status`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            const data = await res.json().catch(() => ({}));
+            isVip = Boolean(res.ok && data.success && data.isVip);
+        } catch {
+            isVip = false;
+        }
+        vipBadge.textContent = isVip ? "VIP" : "FREE";
+    }
+
+    function getMemberPhotos(person) {
+        const rawList = Array.isArray(person.photos)
+            ? person.photos
+            : Array.isArray(person.profilePhotos)
+                ? person.profilePhotos
+                : [];
+
+        const urls = [];
+        const addUrl = candidate => {
+            if (!candidate) return;
+            const url = typeof candidate === "string" ? candidate : (candidate.image_url || candidate.url);
+            const resolved = resolveUrl(url, person.fullName || person.full_name);
+            if (resolved && !urls.includes(resolved)) urls.push(resolved);
+        };
+
+        addUrl(person.profilePicture || person.profile_picture);
+        rawList.forEach(addUrl);
+
+        if (!urls.length) {
+            urls.push(resolveUrl("", person.fullName || person.full_name));
+        }
+        return urls;
+    }
+
+    function classifyMatch(match) {
+        const raw = String(match.status || "Pending").toLowerCase();
+        const senderId = String(match.sender?._id || match.sender?.id || match.sender_id || "");
+        const isIncoming = Boolean(senderId && senderId !== String(userId));
+
+        if (raw === "approved" || raw === "accepted") {
+            return { state: "accepted", label: "ACCEPTED", isIncoming };
+        }
+        if (raw === "rejected" || raw === "declined") {
+            return { state: "rejected", label: "REJECTED", isIncoming };
+        }
+        return { state: "pending", label: "PENDING", isIncoming };
+    }
+
+    // Deduplicate by the other member's ID so stats & cards reflect unique members.
+    function deduplicateMatches(matches) {
+        const priority = { accepted: 3, pending: 2, rejected: 1 };
+        const byMember = new Map();
+
+        matches.forEach(match => {
+            const senderId = String(match.sender?._id || match.sender?.id || match.sender_id || "");
+            const person = senderId === String(userId) ? match.receiver : match.sender;
+            const memberId = String(person?._id || person?.id || "");
+            if (!person || !memberId) return;
+
+            const status = classifyMatch(match);
+            const existing = byMember.get(memberId);
+            if (!existing || (priority[status.state] || 0) >= (priority[existing.status.state] || 0)) {
+                byMember.set(memberId, { match, person, status });
+            }
+        });
+
+        return [...byMember.values()];
+    }
+
+    function openViewer(name, photos, startIndex = 0) {
+        activeGallery = { name, photos, index: startIndex };
+        renderViewer();
+        viewerModal.classList.add("open");
+    }
+
+    function closeViewer() {
+        viewerModal.classList.remove("open");
+    }
+
+    function renderViewer() {
+        const { name, photos, index } = activeGallery;
+        const current = photos[index] || photos[0];
+        viewerName.textContent = name || "Member Gallery";
+        viewerCounter.textContent = `Photo ${index + 1} of ${photos.length}`;
+        viewerImage.src = current;
+        viewerImage.alt = `${name} photo ${index + 1}`;
+
+        viewerPrev.disabled = index <= 0;
+        viewerNext.disabled = index >= photos.length - 1;
+
+        viewerThumbs.innerHTML = photos.map((url, idx) => `
+            <button type="button" class="viewer-thumb ${idx === index ? "active" : ""}" data-idx="${idx}">
+                <img src="${escapeHTML(url)}" alt="${escapeHTML(name)} thumbnail ${idx + 1}">
+            </button>
+        `).join("");
+
+        viewerThumbs.querySelectorAll(".viewer-thumb").forEach(btn => {
+            btn.addEventListener("click", () => {
+                activeGallery.index = Number(btn.dataset.idx);
+                renderViewer();
+            });
+        });
+    }
+
+    viewerPrev.addEventListener("click", () => {
+        if (activeGallery.index > 0) {
+            activeGallery.index -= 1;
+            renderViewer();
+        }
+    });
+
+    viewerNext.addEventListener("click", () => {
+        if (activeGallery.index < activeGallery.photos.length - 1) {
+            activeGallery.index += 1;
+            renderViewer();
+        }
+    });
+
+    viewerClose.addEventListener("click", closeViewer);
+    viewerModal.addEventListener("click", e => {
+        if (e.target === viewerModal) closeViewer();
+    });
+
+    viewerModal.addEventListener("touchstart", e => {
+        touchStartX = e.changedTouches[0].clientX;
+    }, { passive: true });
+
+    viewerModal.addEventListener("touchend", e => {
+        const deltaX = e.changedTouches[0].clientX - touchStartX;
+        if (Math.abs(deltaX) < 40) return;
+        if (deltaX < 0 && activeGallery.index < activeGallery.photos.length - 1) {
+            activeGallery.index += 1;
+            renderViewer();
+        } else if (deltaX > 0 && activeGallery.index > 0) {
+            activeGallery.index -= 1;
+            renderViewer();
+        }
+    }, { passive: true });
+
+    document.addEventListener("keydown", e => {
+        if (!viewerModal.classList.contains("open")) return;
+        if (e.key === "Escape") closeViewer();
+        if (e.key === "ArrowLeft" && activeGallery.index > 0) {
+            activeGallery.index -= 1;
+            renderViewer();
+        }
+        if (e.key === "ArrowRight" && activeGallery.index < activeGallery.photos.length - 1) {
+            activeGallery.index += 1;
+            renderViewer();
+        }
+    });
+
+    async function respondToRequest(matchId, decision, buttons) {
+        buttons.forEach(b => (b.disabled = true));
+
+        try {
+            const finalDecision = decision === "accept" ? "accepted" : "rejected";
+            const headers = {
+                "Content-Type": "application/json",
+                ...(token ? { Authorization: `Bearer ${token}` } : {})
+            };
+
+            const res = await fetch(
+                `${API}/api/match-request/${encodeURIComponent(matchId)}/respond`,
+                {
+                    method: "PATCH",
+                    headers,
+                    body: JSON.stringify({ decision: finalDecision })
+                }
+            );
+
+            const data = await res.json().catch(() => ({}));
+
+            if (!res.ok || data.success === false) {
+                throw new Error(data.message || `Could not ${decision} request.`);
+            }
+
+            showToast(finalDecision === "accepted"
+                ? "Match accepted successfully."
+                : "Match request rejected.");
+
+            await loadMatches();
+        } catch (err) {
+            console.error("Match decision error:", err);
+            showToast(err.message || "Action failed.");
+            buttons.forEach(b => (b.disabled = false));
+        }
+    }
+
+    function renderActions(match, status, person) {
+        const personId = person._id || person.id;
+        const matchId = match._id || match.id;
+
+        if (status.state === "accepted") {
+            return `<button class="msg-btn" type="button" data-chat-id="${escapeHTML(personId)}">💬 Send Message</button>`;
+        }
+
+        if (status.state === "pending" && status.isIncoming) {
+            const vipMsgBtn = isVip
+                ? `<button class="msg-btn" type="button" data-chat-id="${escapeHTML(personId)}">💬 Message</button>`
+                : "";
+            return `
+                <button class="accept-btn" type="button" data-match-id="${escapeHTML(matchId)}" data-decision="accept">Accept</button>
+                <button class="reject-btn" type="button" data-match-id="${escapeHTML(matchId)}" data-decision="reject">Reject</button>
+                ${vipMsgBtn}
+            `;
+        }
+
+        if (isVip) {
+            return `<button class="msg-btn" type="button" data-chat-id="${escapeHTML(personId)}">💬 Direct Message (VIP)</button>`;
+        }
+
+        const label = status.state === "rejected" ? "Rejected" : "Pending";
+        return `<button class="msg-btn" type="button" disabled>${label}</button>`;
+    }
+
+    function renderMatches() {
+        const filtered = activeFilter === "all"
+            ? uniqueMatches
+            : uniqueMatches.filter(item => item.status.state === activeFilter);
+
+        const labelSuffix = activeFilter === "all" ? "" : ` (${activeFilter})`;
+        matchCount.textContent = `${filtered.length} connection${filtered.length === 1 ? "" : "s"}${labelSuffix}`;
+
+        if (!filtered.length) {
+            const emptyText = activeFilter === "all"
+                ? "Your next meaningful connection could be waiting. Visit Discover to meet people."
+                : `You have no ${activeFilter} connections right now.`;
+            grid.innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-icon">💗</div>
+                    <h3>No Matches Found</h3>
+                    <p>${emptyText}</p>
+                    <a href="discover.html" class="discover-btn">Explore Members</a>
+                </div>
+            `;
+            return;
+        }
+
+        grid.innerHTML = "";
+
+        filtered.forEach(({ match, person, status }) => {
+            const photos = getMemberPhotos(person);
+            const displayName = person.fullName || person.full_name || "Member";
+
+            const memberMembership = String(person.membership || "Free")
+                .trim()
+                .toUpperCase();
+            const isMemberVip =
+                memberMembership === "VIP" || memberMembership === "PREMIUM";
+            const membershipBadge = isMemberVip
+                ? '<span class="member-type-badge vip">💎 VIP MEMBER</span>'
+                : '<span class="member-type-badge">FREE MEMBER</span>';
+
+            const card = document.createElement("article");
+            card.className = "match-card";
+            card.innerHTML = `
+                <div class="match-photo-wrap" title="Open photo gallery">
+                    <img src="${escapeHTML(photos[0])}" class="match-img" alt="${escapeHTML(displayName)}" loading="lazy">
+                    <div class="connection-label">♥ Global Connect</div>
+                    ${photos.length > 1 ? `<div class="photo-count-badge">1 / ${photos.length}</div>` : ""}
+                </div>
+
+                <div class="match-content">
+                    <div class="match-name-row">
+                        <div>
+                            <h3>${escapeHTML(displayName)}${person.age ? `, ${escapeHTML(person.age)}` : ""}</h3>
+                            ${membershipBadge}
+                        </div>
+                        <span class="match-status ${status.state}">${status.label}</span>
+                    </div>
+
+                    <div class="match-info">
+                        <p><span>🌍</span>${escapeHTML(person.country || "Location not set")}</p>
+                        ${person.occupation ? `<p><span>💼</span>${escapeHTML(person.occupation)}</p>` : ""}
+                        ${person.hobbies ? `<p><span>🎨</span>${escapeHTML(person.hobbies)}</p>` : ""}
+                        ${person.interest ? `<p><span>✨</span>${escapeHTML(person.interest)}</p>` : ""}
+                    </div>
+
+                    <div class="actions">
+                        ${renderActions(match, status, person)}
+                    </div>
+                </div>
+            `;
+
+            const photoWrap = card.querySelector(".match-photo-wrap");
+            const image = card.querySelector(".match-img");
+            image.addEventListener("error", () => {
+                image.src = resolveUrl("", displayName);
+            }, { once: true });
+
+            photoWrap.addEventListener("click", () => openViewer(displayName, photos, 0));
+
+            const chatBtn = card.querySelector("[data-chat-id]");
+            if (chatBtn) {
+                chatBtn.addEventListener("click", () => openChat(chatBtn.dataset.chatId));
+            }
+
+            const decisionBtns = [...card.querySelectorAll("[data-decision]")];
+            decisionBtns.forEach(btn => {
+                btn.addEventListener("click", () => {
+                    respondToRequest(match._id || match.id, btn.dataset.decision, decisionBtns);
+                });
+            });
+
+            grid.appendChild(card);
+        });
+    }
+
+    filterButtons.forEach(btn => {
+        btn.addEventListener("click", () => {
+            activeFilter = btn.dataset.filter;
+            filterButtons.forEach(b => b.classList.toggle("active", b === btn));
+            renderMatches();
+        });
+    });
+
+    async function loadMatches() {
+        if (!userId) {
+            grid.innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-icon">🔐</div>
+                    <h3>Please log in</h3>
+                    <p>Sign in to view your matches and connections.</p>
+                    <a href="login.html" class="discover-btn">Go to Login</a>
+                </div>
+            `;
+            totalMatches.textContent = "0";
+            acceptedMatches.textContent = "0";
+            matchCount.textContent = "No connections";
+            return;
+        }
+
+        grid.innerHTML = `
+            <div class="loading-state">
+                <div class="spinner"></div>
+                <p>Finding your connections...</p>
+            </div>
+        `;
+
+        try {
+            const headers = token ? { Authorization: `Bearer ${token}` } : {};
+            const res = await fetch(`${API}/api/my-matches/${encodeURIComponent(userId)}`, { headers });
+            if (!res.ok) throw new Error("Unable to load matches.");
+
+            const matches = await res.json();
+            if (!Array.isArray(matches)) throw new Error("Unexpected response from the server.");
+
+            uniqueMatches = deduplicateMatches(matches);
+            totalMatches.textContent = uniqueMatches.length;
+            acceptedMatches.textContent = uniqueMatches.filter(m => m.status.state === "accepted").length;
+
+            renderMatches();
+        } catch (error) {
+            console.error("Error loading matches:", error);
+            grid.innerHTML = `
+                <div class="error-state">
+                    <div class="empty-icon">⚠️</div>
+                    <h3>Unable to Load Matches</h3>
+                    <p>We couldn't retrieve your connections right now. Please try again later.</p>
+                    <button class="retry-btn" type="button" id="retryMatches">Try Again</button>
+                </div>
+            `;
+            matchCount.textContent = "Unavailable";
+            document.getElementById("retryMatches").addEventListener("click", loadMatches);
+        }
+    }
+
+    function openChat(id) {
+        window.location.href = `chat.html?id=${encodeURIComponent(id)}`;
+    }
+
+    (async function init() {
+        await loadVipStatus();
+        await loadMatches();
+    })();
+</script>
+
 </body>
 </html>

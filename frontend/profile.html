@@ -1,97 +1,1052 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Profile</title>
-    <link rel="stylesheet" href="css/common.css">
-    <link rel="stylesheet" href="css/profile.css">
-    <style>
-        .profile-container { padding: 20px; text-align: center; }
-        .profile-avatar { 
-            width: 120px; height: 120px; 
-            border-radius: 50%; border: 4px solid #ff4d6d; 
-            object-fit: cover; margin-bottom: 15px; 
-        }
-        .status-row { 
-            display: flex; justify-content: center; gap: 10px; 
-            margin: 15px 0; font-size: 14px; 
-        }
-        .status-badge { 
-            background: #ffeef2; color: #ff4d6d; 
-            padding: 5px 12px; border-radius: 20px; font-weight: bold; 
-        }
-        .menu-list { 
-            display: flex; flex-direction: column; gap: 10px; margin-top: 20px; 
-        }
-        .menu-list a { 
-            background: white; padding: 15px; border-radius: 15px; 
-            text-decoration: none; color: #333; font-weight: 500; 
-            display: flex; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.03); 
-        }
-        .section-title { text-align: left; margin-top: 25px; color: #666; }
-        .version { margin-top: 30px; font-size: 12px; color: #999; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101729">
+<title>My Profile | Global Connect</title>
+
+<style>
+:root {
+    --navy: #101729;
+    --navy-soft: #1b2942;
+    --rose: #ed7896;
+    --rose-light: #fff0f4;
+    --gold: #e7bd70;
+    --text: #252d40;
+    --muted: #8d96a8;
+    --bg: #f6f7fb;
+    --border: #edf0f5;
+    --green: #36bd87;
+    --white: #fff;
+    --shadow: 0 10px 30px rgba(25,35,58,.055);
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    min-height: 100vh;
+    padding-bottom: 100px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+button {
+    font: inherit;
+    cursor: pointer;
+}
+
+.profile-hero {
+    position: relative;
+    overflow: hidden;
+    background: var(--navy);
+    color: white;
+    padding: 32px 20px 75px;
+    text-align: center;
+}
+
+.profile-hero::before {
+    content: "";
+    position: absolute;
+    width: 260px;
+    height: 260px;
+    border: 1px solid rgba(231,189,112,.13);
+    border-radius: 50%;
+    top: -155px;
+    right: -75px;
+}
+
+.profile-hero::after {
+    content: "";
+    position: absolute;
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    background: rgba(237,120,150,.07);
+    bottom: -120px;
+    left: -55px;
+}
+
+.hero-inner {
+    max-width: 650px;
+    margin: auto;
+    position: relative;
+    z-index: 1;
+}
+
+.brand-label {
+    color: var(--gold);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 2.5px;
+    margin-bottom: 23px;
+}
+
+.page-heading {
+    font-size: 25px;
+    font-weight: 800;
+    margin-bottom: 25px;
+}
+
+.photo-wrapper {
+    width: 126px;
+    height: 126px;
+    margin: 0 auto 17px;
+    position: relative;
+}
+
+.profile-avatar {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #f6dce5;
+    border: 4px solid white;
+    box-shadow: 0 8px 28px rgba(0,0,0,.22);
+}
+
+.camera-btn {
+    position: absolute;
+    bottom: 3px;
+    right: 1px;
+    width: 39px;
+    height: 39px;
+    border-radius: 50%;
+    border: 3px solid var(--navy);
+    background: var(--rose);
+    color: white;
+    display: grid;
+    place-items: center;
+    font-size: 16px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.profile-name {
+    font-size: 23px;
+    font-weight: 800;
+    margin-bottom: 7px;
+}
+
+.profile-email {
+    font-size: 13px;
+    color: #bdc6d5;
+    overflow-wrap: anywhere;
+}
+
+.status-row {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 18px;
+}
+
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 13px;
+    border-radius: 30px;
+    font-size: 11px;
+    font-weight: 800;
+    background: rgba(255,255,255,.10);
+    border: 1px solid rgba(255,255,255,.12);
+    color: white;
+}
+
+.status-badge.membership {
+    color: var(--gold);
+    background: rgba(231,189,112,.12);
+    border-color: rgba(231,189,112,.22);
+}
+
+.profile-content {
+    max-width: 720px;
+    margin: -43px auto 0;
+    padding: 0 17px;
+    position: relative;
+    z-index: 2;
+}
+
+.profile-summary {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 21px;
+    padding: 19px;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.summary-icon {
+    width: 47px;
+    height: 47px;
+    border-radius: 15px;
+    background: var(--rose-light);
+    display: grid;
+    place-items: center;
+    font-size: 21px;
+    flex-shrink: 0;
+}
+
+.summary-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.summary-text h3 {
+    font-size: 14px;
+    font-weight: 800;
+    margin-bottom: 5px;
+}
+
+.summary-text p {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.summary-arrow {
+    color: var(--rose);
+    font-size: 20px;
+}
+
+.section-title {
+    margin: 28px 3px 12px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #8b94a6;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+}
+
+.menu-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.menu-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 15px;
+    border-radius: 17px;
+    background: white;
+    border: 1px solid var(--border);
+    box-shadow: 0 3px 12px rgba(25,35,58,.025);
+    color: var(--text);
+    text-decoration: none;
+    transition: .2s;
+    min-height: 70px;
+}
+
+.menu-card:hover {
+    border-color: #f0c8d4;
+    transform: translateY(-1px);
+    box-shadow: var(--shadow);
+}
+
+.menu-icon {
+    width: 43px;
+    height: 43px;
+    flex-shrink: 0;
+    border-radius: 14px;
+    background: #f5f6fa;
+    display: grid;
+    place-items: center;
+    font-size: 19px;
+}
+
+.menu-icon.rose { background: var(--rose-light); }
+.menu-icon.gold { background: #fff7e8; }
+.menu-icon.green { background: #e9f9f2; }
+
+.menu-details {
+    flex: 1;
+    min-width: 0;
+}
+
+.menu-details h3 {
+    font-size: 13px;
+    font-weight: 800;
+    margin-bottom: 4px;
+}
+
+.menu-details p {
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.menu-arrow {
+    color: #a6adba;
+    font-size: 19px;
+}
+
+.logout-card {
+    border-color: #f5e3e8;
+}
+
+.logout-card .menu-details h3,
+.logout-card .menu-arrow {
+    color: #d96582;
+}
+
+.version {
+    text-align: center;
+    padding: 30px 0 25px;
+    color: #a6adba;
+    font-size: 11px;
+    line-height: 1.8;
+}
+
+.version strong {
+    color: #778194;
+    letter-spacing: 1px;
+}
+
+.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    z-index: 20;
+    background: rgba(255,255,255,.97);
+    backdrop-filter: blur(15px);
+    border-top: 1px solid #eceef3;
+    display: flex;
+    justify-content: center;
+    padding: 10px 8px calc(10px + env(safe-area-inset-bottom));
+}
+
+.bottom-nav a {
+    flex: 1;
+    max-width: 150px;
+    text-align: center;
+    text-decoration: none;
+    color: #9ba2b0;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 4px 2px;
+    transition: .2s;
+}
+
+.bottom-nav a span {
+    display: block;
+    font-size: 20px;
+    margin-bottom: 5px;
+}
+
+.bottom-nav a.active {
+    color: #d96788;
+}
+
+.loader-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(255,255,255,.8);
+    align-items: center;
+    justify-content: center;
+}
+
+.loader-spinner {
+    width: 39px;
+    height: 39px;
+    border: 4px solid #f5d9e2;
+    border-top-color: var(--rose);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.toast {
+    position: fixed;
+    z-index: 120;
+    top: 20px;
+    left: 50%;
+    transform: translate(-50%, -15px);
+    opacity: 0;
+    pointer-events: none;
+    background: var(--navy);
+    color: white;
+    padding: 12px 19px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: var(--shadow);
+    transition: .25s;
+    text-align: center;
+    max-width: calc(100% - 30px);
+}
+
+.toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+@media (min-width: 700px) {
+    .profile-hero { padding-top: 42px; }
+    .profile-content { padding: 0 25px; }
+    .menu-card { padding: 17px 19px; }
+}
+
+@media (max-width: 380px) {
+    .profile-hero {
+        padding-left: 13px;
+        padding-right: 13px;
+    }
+
+    .profile-content { padding: 0 12px; }
+    .profile-name { font-size: 21px; }
+}
+
+/* PROFILE PHOTO GALLERY */
+.profile-gallery {
+    width: 100%;
+    max-width: 420px;
+    margin: 22px auto;
+    padding: 0 18px;
+    box-sizing: border-box;
+}
+
+.gallery-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    text-align: left;
+}
+
+.gallery-heading h3 {
+    margin: 0;
+    font-size: 17px;
+    color: #ffffff;
+}
+
+.gallery-heading p {
+    margin: 5px 0 0;
+    font-size: 12px;
+    color: #b9b2c5;
+}
+
+#photoCount {
+    font-size: 12px;
+    color: #e5b6c8;
+}
+
+.profile-gallery-list {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 3px 0 12px;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+}
+
+.gallery-photo {
+    flex: 0 0 86px;
+    width: 86px;
+    height: 105px;
+    object-fit: cover;
+    border-radius: 12px;
+    border: 2px solid rgba(255,255,255,0.12);
+    cursor: pointer;
+}
+
+.gallery-photo.active {
+    border-color: #e5b6c8;
+}
+
+.gallery-loading,
+.gallery-empty {
+    color: #b9b2c5;
+    font-size: 13px;
+    padding: 15px 0;
+}
+
+.manage-photos-link {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 13px 15px;
+    margin-top: 8px;
+    border: 1px solid rgba(229,182,200,0.25);
+    border-radius: 12px;
+    color: #e5b6c8;
+    text-decoration: none;
+    font-size: 13px;
+}
+</style>
 </head>
 
 <body>
+
+<div id="toast" class="toast"></div>
 
 <div id="loader" class="loader-overlay">
     <div class="loader-spinner"></div>
 </div>
 
-<div class="profile-container">
-    <div class="profile-header">
+<header class="profile-hero">
+    <div class="hero-inner">
+
+        <div class="brand-label">GLOBAL CONNECT</div>
+        <h1 class="page-heading">My Profile</h1>
+
         <div class="photo-wrapper">
-            <img id="profilePhoto" class="profile-avatar" src="https://ui-avatars.com/api/?name=User">
+            <img
+                id="profilePhoto"
+                class="profile-avatar"
+                src="https://ui-avatars.com/api/?name=User&background=f4dce5&color=71394d"
+                alt="Your profile photo"
+            >
+
             <input type="file" id="photoInput" accept="image/*" hidden>
-            <a href="#" class="camera-btn" onclick="choosePhoto(event)">📷</a>
+
+            <button class="camera-btn" type="button" onclick="choosePhoto(event)" aria-label="Change profile photo">
+                📷
+            </button>
         </div>
-        <h2 id="profileName">Loading...</h2>
-        <p id="profileEmail">Loading...</p>
+
+        <!-- PROFILE PHOTO GALLERY -->
+        <div class="profile-gallery">
+
+            <div class="gallery-heading">
+                <div>
+                    <h3>My Photos</h3>
+                    <p>Share more moments from your life</p>
+                </div>
+
+                <span id="photoCount">0 photos</span>
+            </div>
+
+            <div id="profilePhotoGallery" class="profile-gallery-list">
+                <div class="gallery-loading">
+                    Loading your photos...
+                </div>
+            </div>
+
+            <a href="edit-profile.html" class="manage-photos-link">
+                <span>Manage Photos</span>
+                <span>→</span>
+            </a>
+
+        </div>
+
+        <h2 id="profileName" class="profile-name">Loading profile...</h2>
+        <p id="profileEmail" class="profile-email">Please wait...</p>
+
         <div class="status-row">
-            <span id="verification" class="status-badge">✔ Pending</span>
-            <span id="membership" class="status-badge">🆓 Free</span>
+            <span id="verification" class="status-badge">◷ Pending</span>
+            <span id="membership" class="status-badge membership">🆓 Free</span>
         </div>
+
     </div>
+</header>
+
+<main class="profile-content">
+
+    <a href="edit-profile.html" class="profile-summary" style="text-decoration:none;color:inherit;">
+        <div class="summary-icon">✨</div>
+        <div class="summary-text">
+            <h3>Make your profile shine</h3>
+            <p>Keep your details and interests updated so others can get to know you.</p>
+        </div>
+        <span class="summary-arrow">›</span>
+    </a>
+
+    <h3 class="section-title">Personal Profile</h3>
 
     <div class="menu-list">
-        <a href="edit-profile.html"><span>👤</span> Edit Profile</a>
-        <a href="#"><span>🛡</span> Verification Status</a>
-        <a href="passport.html">
-            <span>🌍</span> 
-            <div>
-                <h3>Global Connect Passport</h3>
-                <small>View Digital Passport</small>
+
+        <a href="edit-profile.html" class="menu-card">
+            <div class="menu-icon rose">👤</div>
+            <div class="menu-details">
+                <h3>Edit Profile</h3>
+                <p>Update your personal information and interests</p>
             </div>
-            <span style="margin-left: auto;">➜</span>
+            <span class="menu-arrow">›</span>
         </a>
-        <a href="helpdesk.html"><span>🛟</span> Help Center</a>
+
+        <a href="passport-verify.html" class="menu-card">
+            <div class="menu-icon gold">🛡️</div>
+            <div class="menu-details">
+                <h3>Account Verification</h3>
+                <p>View your verification status and next steps</p>
+            </div>
+            <span class="menu-arrow">›</span>
+        </a>
+
+        <a href="passport.html" class="menu-card">
+            <div class="menu-icon gold">🌍</div>
+            <div class="menu-details">
+                <h3>Global Connect Passport</h3>
+                <p>Explore your digital membership passport</p>
+            </div>
+            <span class="menu-arrow">›</span>
+        </a>
+
     </div>
 
     <h3 class="section-title">Community</h3>
+
     <div class="menu-list">
-        <a href="https://chat.whatsapp.com/YOUR-LINK-HERE"><span>👥</span> Join Community</a>
-        <a href="#" onclick="shareApp()"><span>📤</span> Share Global Connect</a>
+
+        <a href="https://chat.whatsapp.com/YOUR-LINK-HERE" class="menu-card" target="_blank" rel="noopener noreferrer">
+            <div class="menu-icon green">👥</div>
+            <div class="menu-details">
+                <h3>Join Our Community</h3>
+                <p>Connect and interact with other members</p>
+            </div>
+            <span class="menu-arrow">›</span>
+        </a>
+
+        <a href="#" onclick="shareApp(event)" class="menu-card">
+            <div class="menu-icon rose">📤</div>
+            <div class="menu-details">
+                <h3>Share Global Connect</h3>
+                <p>Invite someone to discover meaningful connections</p>
+            </div>
+            <span class="menu-arrow">›</span>
+        </a>
+
+        <a href="helpdesk.html" class="menu-card">
+            <div class="menu-icon">✦</div>
+            <div class="menu-details">
+                <h3>Help Center</h3>
+                <p>We're here if you need assistance</p>
+            </div>
+            <span class="menu-arrow">›</span>
+        </a>
+
     </div>
 
-    <h3 class="section-title">Account</h3>
+    <h3 class="section-title">Account & Preferences</h3>
+
     <div class="menu-list">
-        <a href="settings.html"><span>⚙</span> Settings</a>
-        <a href="#" onclick="logout()" class="logout"><span>🚪</span> Logout</a>
+
+        <a href="settings.html" class="menu-card">
+            <div class="menu-icon">⚙️</div>
+            <div class="menu-details">
+                <h3>Settings</h3>
+                <p>Manage your account and preferences</p>
+            </div>
+            <span class="menu-arrow">›</span>
+        </a>
+
+        <a href="#" onclick="logout(event)" class="menu-card logout-card">
+            <div class="menu-icon rose">🚪</div>
+            <div class="menu-details">
+                <h3>Log Out</h3>
+                <p>Sign out of your Global Connect account</p>
+            </div>
+            <span class="menu-arrow">›</span>
+        </a>
+
     </div>
 
-    <p class="version">Global Connect<br>Version 1.0</p>
-</div>
+    <div class="version">
+        <strong>GLOBAL CONNECT</strong><br>
+        Bringing hearts and people closer together ❤️<br>
+        Version 1.0
+    </div>
+
+</main>
 
 <nav class="bottom-nav">
-    <a href="discover.html"><div>🏠</div><small>Discover</small></a>
-    <a href="mymatches.html"><div>❤️</div><small>Matches</small></a>
-    <a href="helpdesk.html"><div>🛟</div><small>Help</small></a>
-    <a href="messages.html"><div>💬</div><small>Messages</small></a>
-    <a href="profile.html" class="active"><div>👤</div><small>Profile</small></a>
+    <a href="discover.html"><span>♡</span>Discover</a>
+    <a href="mymatches.html"><span>💞</span>Matches</a>
+    <a href="helpdesk.html"><span>✦</span>Help</a>
+    <a href="messages.html"><span>✉</span>Messages</a>
+    <a href="profile.html" class="active"><span>♙</span>Profile</a>
 </nav>
 
-<script src="js/profile.js"></script>
+<script src="js/config.js"></script>
+<script>
+const API = window.GC_API_BASE || "http://localhost:3001";
+const userId = localStorage.getItem("userId");
+const token = localStorage.getItem("access_token");
+
+let profileData = {};
+
+const profilePhoto = document.getElementById("profilePhoto");
+const photoInput = document.getElementById("photoInput");
+let memberPhotos = [];
+
+function showToast(message) {
+    const toast = document.getElementById("toast");
+    toast.textContent = message;
+    toast.classList.add("show");
+
+    setTimeout(() => toast.classList.remove("show"), 3000);
+}
+
+function showLoader(show) {
+    document.getElementById("loader").style.display = show ? "flex" : "none";
+}
+
+function escapeAttr(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+}
+
+function getPhotoUrl(path, name) {
+    if (path) {
+        if (/^https?:\/\//i.test(path)) return path;
+        return API + (path.startsWith("/") ? path : "/" + path);
+    }
+
+    return "https://ui-avatars.com/api/?name=" +
+        encodeURIComponent(name || "User") +
+        "&background=f4dce5&color=71394d";
+}
+
+// ===================================
+// LOAD PROFILE PHOTO GALLERY
+// ===================================
+
+async function loadProfilePhotos() {
+    const gallery = document.getElementById("profilePhotoGallery");
+    const count = document.getElementById("photoCount");
+
+    if (!gallery || !userId || !token) return;
+
+    try {
+        const response = await fetch(
+            `${API}/api/profile/photos/${encodeURIComponent(userId)}`,
+            {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || "Unable to load photos.");
+        }
+
+        memberPhotos = Array.isArray(result.photos)
+            ? result.photos
+            : [];
+
+        const primaryPhoto = profileData.profilePicture;
+
+        const allPhotos = [];
+
+        // Include the main profile photo first.
+        if (primaryPhoto) {
+            allPhotos.push({
+                id: "primary-profile-photo",
+                image_url: primaryPhoto
+            });
+        }
+
+        // Add gallery photos without duplicating the main photo.
+        memberPhotos.forEach(photo => {
+            if (
+                photo.image_url &&
+                !allPhotos.some(item => item.image_url === photo.image_url)
+            ) {
+                allPhotos.push(photo);
+            }
+        });
+
+        count.textContent = `${allPhotos.length} ${
+            allPhotos.length === 1 ? "photo" : "photos"
+        }`;
+
+        if (!allPhotos.length) {
+            gallery.innerHTML = `
+                <div class="gallery-empty">
+                    You haven't uploaded any photos yet.
+                </div>
+            `;
+            return;
+        }
+
+        gallery.innerHTML = allPhotos.map((photo, index) => `
+            <img
+                class="gallery-photo ${index === 0 ? "active" : ""}"
+                src="${escapeAttr(getPhotoUrl(photo.image_url, profileData.fullName))}"
+                alt="Profile photo ${index + 1}"
+                loading="lazy"
+                onclick="selectGalleryPhoto(${index})"
+            >
+        `).join("");
+
+        window.galleryDisplayPhotos = allPhotos;
+
+    } catch (error) {
+        console.error("Profile gallery error:", error);
+
+        gallery.innerHTML = `
+            <div class="gallery-empty">
+                Unable to load your photos.
+            </div>
+        `;
+    }
+}
+
+// ===================================
+// PREVIEW A GALLERY PHOTO
+// ===================================
+
+function selectGalleryPhoto(index) {
+    const photos = window.galleryDisplayPhotos || [];
+    const selected = photos[index];
+
+    if (!selected) return;
+
+    profilePhoto.src = getPhotoUrl(
+        selected.image_url,
+        profileData.fullName
+    );
+
+    document.querySelectorAll(".gallery-photo").forEach((photo, i) => {
+        photo.classList.toggle("active", i === index);
+    });
+}
+
+// ===================================
+// LOAD PROFILE FROM SUPABASE
+// ===================================
+
+async function loadProfile() {
+    if (!token || !userId) {
+        window.location.href = "login.html";
+        return;
+    }
+
+    showLoader(true);
+
+    try {
+        const res = await fetch(`${API}/api/auth/me`, {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        });
+
+        const result = await res.json();
+
+        if (!res.ok || !result.success || !result.user) {
+            throw new Error(result.message || "Unable to load profile.");
+        }
+
+        const rawUser = result.user;
+
+        profileData = {
+            id: rawUser.id,
+            fullName: rawUser.full_name || "",
+            email: rawUser.email || "",
+            age: rawUser.age || "",
+            gender: rawUser.gender || "",
+            country: rawUser.country || "",
+            whatsapp: rawUser.whatsapp || "",
+            occupation: rawUser.occupation || "",
+            bio: rawUser.bio || "",
+            lookingFor: rawUser.looking_for || "",
+            hobbies: rawUser.interests || "",
+            profilePicture: rawUser.profile_picture || "",
+            membership: rawUser.membership || "FREE",
+            verificationStatus: rawUser.verification_status || "Pending",
+            passportVerified: rawUser.passport_verified || false
+        };
+
+        profilePhoto.src = getPhotoUrl(
+            profileData.profilePicture,
+            profileData.fullName
+        );
+
+        await loadProfilePhotos();
+
+        document.getElementById("profileName").textContent =
+            profileData.fullName || "Global Connect Member";
+
+        document.getElementById("profileEmail").textContent =
+            profileData.email || "";
+
+        const membership = profileData.membership;
+        document.getElementById("membership").textContent =
+            membership.toUpperCase() === "FREE"
+                ? "🆓 Free Member"
+                : "✨ " + membership;
+
+        const verification = profileData.verificationStatus;
+
+        document.getElementById("verification").textContent =
+            verification.toLowerCase() === "verified"
+                ? "✓ Verified"
+                : "◷ " + verification;
+
+    } catch (err) {
+        console.error("Profile loading error:", err);
+
+        document.getElementById("profileName").textContent =
+            "Profile unavailable";
+
+        document.getElementById("profileEmail").textContent =
+            err.message || "Please try again later.";
+
+        showToast("Unable to load your profile.");
+
+    } finally {
+        showLoader(false);
+    }
+}
+
+// ===================================
+// PHOTO SELECTION
+// Supabase Storage connection comes next.
+// ===================================
+
+// ===================================
+// PROFILE PHOTO UPLOAD
+// ===================================
+
+function choosePhoto(event) {
+    if (event) event.preventDefault();
+
+    photoInput.click();
+}
+
+photoInput.addEventListener("change", async function () {
+    const file = this.files[0];
+
+    if (!file) return;
+
+    // Validate file type.
+    const allowedTypes = [
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+        "image/gif"
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+        showToast("Please select a JPEG, PNG, WebP or GIF image.");
+        this.value = "";
+        return;
+    }
+
+    // Maximum 5 MB.
+    if (file.size > 5 * 1024 * 1024) {
+        showToast("Photo must be smaller than 5 MB.");
+        this.value = "";
+        return;
+    }
+
+    try {
+        showToast("Uploading your photo...");
+
+        const formData = new FormData();
+        formData.append("image", file);
+
+        const response = await fetch(`${API}/api/profile/photos`, {
+            method: "POST",
+            headers: {
+                Authorization: `Bearer ${token}`
+            },
+            body: formData
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || "Photo upload failed.");
+        }
+
+        // Update the main photo if the backend returned it.
+        if (result.photo && result.photo.image_url) {
+            if (!profileData.profilePicture) {
+                profileData.profilePicture = result.photo.image_url;
+                profilePhoto.src = getPhotoUrl(
+                    result.photo.image_url,
+                    profileData.fullName
+                );
+            }
+        }
+
+        showToast("Photo uploaded successfully!");
+
+        // Refresh the gallery.
+        await loadProfilePhotos();
+
+    } catch (error) {
+        console.error("Photo upload error:", error);
+        showToast(error.message || "Unable to upload photo.");
+    } finally {
+        this.value = "";
+    }
+});
+
+// ===================================
+// SHARE APP
+// ===================================
+
+async function shareApp(event) {
+    if (event) event.preventDefault();
+
+    const shareData = {
+        title: "Global Connect",
+        text: "Join me on Global Connect and discover meaningful connections ❤️",
+        url: window.location.origin
+    };
+
+    try {
+        if (navigator.share) {
+            await navigator.share(shareData);
+        } else if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(shareData.url);
+            showToast("Platform link copied ❤️");
+        } else {
+            showToast("Sharing isn't available on this browser.");
+        }
+    } catch (err) {
+        if (err.name !== "AbortError") {
+            console.error("Share error:", err);
+            showToast("Unable to share the link.");
+        }
+    }
+}
+
+// ===================================
+// LOGOUT
+// ===================================
+
+function logout(event) {
+    if (event) event.preventDefault();
+
+    const confirmed = confirm(
+        "Are you sure you want to log out of Global Connect?"
+    );
+
+    if (!confirmed) return;
+
+    localStorage.clear();
+    window.location.href = "login.html";
+}
+
+// ===================================
+// START
+// ===================================
+
+loadProfile();
+</script>
+
 </body>
 </html>

@@ -1,0 +1,172 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Contact Us | Global Connect</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            background: #0b1020;
+            color: #ffffff;
+            font-family: Arial, Helvetica, sans-serif;
+            padding: 25px 15px;
+        }
+
+        .contact-container {
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .back-link {
+            display: inline-block;
+            color: #c5a04a;
+            text-decoration: none;
+            font-size: 14px;
+            margin-bottom: 25px;
+        }
+
+        .contact-header {
+            margin-bottom: 25px;
+        }
+
+        .contact-header h1 {
+            font-size: 27px;
+            margin-bottom: 10px;
+        }
+
+        .contact-header p {
+            color: #a7afc2;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .contact-card {
+            background: #151d32;
+            border: 1px solid #26314b;
+            border-radius: 15px;
+            padding: 22px;
+            margin-bottom: 15px;
+        }
+
+        .contact-card h2 {
+            font-size: 17px;
+            margin-bottom: 9px;
+        }
+
+        .contact-card p {
+            color: #9ba6bd;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .contact-value {
+            display: inline-block;
+            margin-top: 12px;
+            color: #c5a04a;
+            font-size: 15px;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .contact-status {
+            color: #8994aa;
+            font-size: 12px;
+            margin-top: 8px;
+        }
+
+        .contact-footer {
+            text-align: center;
+            color: #8994aa;
+            font-size: 12px;
+            line-height: 1.8;
+            margin-top: 35px;
+            padding-top: 20px;
+            border-top: 1px solid #26314b;
+        }
+
+        @media (max-width: 480px) {
+            .contact-header h1 {
+                font-size: 24px;
+            }
+
+            .contact-card {
+                padding: 18px;
+            }
+        }
+    </style>
+<script src="js/config.js"></script>
+</head>
+
+<body>
+
+    <main class="contact-container">
+
+        <a href="settings.html" class="back-link">
+            ← Back to Settings
+        </a>
+
+        <header class="contact-header">
+            <h1>Contact Us</h1>
+            <p>
+                Need help or have a question?
+                Our support team will be available to assist you.
+            </p>
+        </header>
+
+        <section class="contact-card">
+            <h2>✉️ Support Email</h2>
+            <p>
+                Contact us by email for assistance and enquiries.
+            </p>
+
+            <div class="contact-value" id="supportEmail">
+                Support email will be available soon.
+            </div>
+        </section>
+
+        <section class="contact-card">
+            <h2>📞 Phone Support</h2>
+            <p>
+                Reach our support team using the official phone number.
+            </p>
+
+            <div class="contact-value" id="supportPhone">
+                Support phone number will be available soon.
+            </div>
+        </section>
+
+        <section class="contact-card">
+            <h2>💬 Need to Report a Problem?</h2>
+            <p>
+                You can also use our in-app support system to report
+                problems or suspicious activity.
+            </p>
+
+            <a href="support.html"
+               class="contact-value"
+               style="text-decoration:none;">
+                Open Support
+            </a>
+        </section>
+
+        <footer class="contact-footer">
+            <p>Global Connect</p>
+            <p>Made with care in Kenya</p>
+        </footer>
+
+    </main>
+
+</body>
+</html>

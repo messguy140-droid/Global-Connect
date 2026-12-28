@@ -2,18 +2,417 @@
 <html lang="en">
 
 <head>
-
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Global Connect Passport</title>
+<title>Global Connect Digital Passport</title>
 
 <link rel="stylesheet" href="css/common.css">
-<link rel="stylesheet" href="css/passport.css">
+
+<style>
+:root {
+    --navy: #071a33;
+    --navy-light: #102b4e;
+    --gold: #d6b66c;
+    --gold-light: #f2dfa5;
+    --cream: #fffdf5;
+    --ink: #172b42;
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    padding: 25px 15px 50px;
+    font-family: Georgia, "Times New Roman", serif;
+    background:
+        radial-gradient(circle at top, #24466c, transparent 45%),
+        linear-gradient(145deg, #061225, #102d50, #061225);
+    color: var(--ink);
+}
+
+.passport-loading {
+    display: none;
+    min-height: 65vh;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: var(--gold-light);
+    font-family: Arial, sans-serif;
+}
+
+body.passport-is-loading #passportCover,
+body.passport-is-loading #passportBody,
+body.passport-is-loading #passportUnavailable {
+    display: none !important;
+}
+
+body.passport-is-loading .passport-loading {
+    display: flex;
+}
+
+.passport-spinner {
+    width: 55px;
+    height: 55px;
+    border: 4px solid rgba(255,255,255,.2);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: passportSpin .8s linear infinite;
+    margin-bottom: 20px;
+}
+
+@keyframes passportSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.passport-cover {
+    width: 100%;
+    max-width: 430px;
+    min-height: 580px;
+    margin: 35px auto;
+    padding: 55px 25px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    color: var(--gold-light);
+    background:
+        repeating-linear-gradient(
+            45deg,
+            rgba(255,255,255,.015) 0,
+            rgba(255,255,255,.015) 2px,
+            transparent 2px,
+            transparent 7px
+        ),
+        linear-gradient(145deg, #173b65, #07172e);
+    border: 3px solid var(--gold);
+    border-radius: 18px;
+    box-shadow: 0 25px 65px rgba(0,0,0,.45);
+    transition: .6s ease;
+}
+
+.passport-cover > h1 {
+    font-size: 75px;
+    margin: 0 0 25px;
+}
+
+.passport-cover h2 {
+    font-size: 27px;
+    letter-spacing: 5px;
+    margin: 10px 0;
+}
+
+.passport-cover h3 {
+    font-size: 15px;
+    letter-spacing: 7px;
+    font-weight: normal;
+    margin: 15px 0 55px;
+}
+
+#openPassportBtn {
+    padding: 15px 35px;
+    border: 1px solid var(--gold-light);
+    border-radius: 30px;
+    background: var(--gold);
+    color: #071a33;
+    font-weight: bold;
+    font-size: 15px;
+    cursor: pointer;
+    transition: .3s;
+}
+
+#openPassportBtn:hover {
+    background: var(--gold-light);
+    transform: translateY(-3px);
+}
+
+.passport {
+    display: none;
+    width: 100%;
+    max-width: 480px;
+    margin: 30px auto;
+    background: var(--cream);
+    border: 5px double var(--gold);
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 25px 65px rgba(0,0,0,.5);
+    animation: reveal .7s ease;
+}
+
+.passport-cover.open {
+    display: none;
+}
+
+.passport-cover.open + .passport {
+    display: block;
+}
+
+@keyframes reveal {
+    from {
+        opacity: 0;
+        transform: translateY(25px) scale(.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.passport .cover {
+    padding: 30px 15px;
+    text-align: center;
+    color: var(--gold-light);
+    background:
+        repeating-linear-gradient(
+            45deg,
+            rgba(255,255,255,.025) 0,
+            rgba(255,255,255,.025) 2px,
+            transparent 2px,
+            transparent 7px
+        ),
+        linear-gradient(145deg, #173b65, #07172e);
+    border-bottom: 4px solid var(--gold);
+}
+
+.passport .cover h1 {
+    font-size: 55px;
+    margin: 0;
+}
+
+.passport .cover h2 {
+    font-size: 24px;
+    letter-spacing: 4px;
+    margin: 12px 0;
+}
+
+.passport .cover h3 {
+    font-size: 13px;
+    font-weight: normal;
+    letter-spacing: 5px;
+    margin: 0;
+}
+
+.inside {
+    padding: 30px 25px;
+    text-align: center;
+    background:
+        radial-gradient(circle at center, rgba(214,182,108,.07), transparent 70%),
+        var(--cream);
+}
+
+.passport-photo {
+    width: 135px;
+    height: 155px;
+    object-fit: cover;
+    border: 4px solid var(--gold);
+    border-radius: 10px;
+    background: #e5e7eb;
+    box-shadow: 0 5px 15px rgba(0,0,0,.15);
+}
+
+#passportName {
+    margin: 18px 0 22px;
+    color: var(--navy);
+    font-size: 25px;
+    overflow-wrap: anywhere;
+}
+
+.inside p {
+    margin: 15px 0 5px;
+    color: #68778b;
+    font-family: Arial, sans-serif;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+.inside h3 {
+    margin: 5px 0 15px;
+    color: var(--navy);
+    font-size: 18px;
+    overflow-wrap: anywhere;
+}
+
+#passportNumber {
+    letter-spacing: 3px;
+    color: #8a6727;
+}
+
+.verification-seal {
+    display: none;
+    width: 105px;
+    margin: 20px auto;
+    padding: 12px 5px;
+    color: #15803d;
+    border: 3px double #15803d;
+    border-radius: 50%;
+    font-family: Arial, sans-serif;
+    font-size: 12px;
+    font-weight: bold;
+    transform: rotate(-9deg);
+}
+
+.inside hr {
+    margin: 25px 0;
+    border: 0;
+    border-top: 1px solid #d9cba8;
+}
+
+#passportStamps {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin: 20px 0;
+}
+
+.stamp {
+    padding: 9px 13px;
+    border: 2px dashed var(--gold);
+    border-radius: 8px;
+    font-family: Arial, sans-serif;
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--navy);
+}
+
+.stamp.verified {
+    border-color: #16a34a;
+    color: #15803d;
+}
+
+.stamp.vip {
+    border-color: #a855f7;
+    color: #7e22ce;
+}
+
+.stamp.international {
+    border-color: #2563eb;
+    color: #1d4ed8;
+}
+
+.passport-qr {
+    display: block;
+    width: 190px;
+    height: 190px;
+    object-fit: contain;
+    margin: 20px auto;
+    padding: 10px;
+    background: white;
+    border: 2px solid var(--gold);
+    border-radius: 10px;
+}
+
+.passport-signature {
+    padding: 15px 0;
+    color: var(--navy);
+}
+
+.passport-signature small {
+    display: block;
+    color: #68778b;
+    font-family: Arial, sans-serif;
+}
+
+.passport-signature h3 {
+    margin: 8px 0;
+}
+
+.signature {
+    margin: 20px auto 8px;
+    font-family: "Brush Script MT", cursive;
+    font-size: 32px;
+    font-style: italic;
+    color: #173b65;
+}
+
+.passport-footer {
+    padding: 15px;
+    text-align: center;
+    color: #8a6727;
+    background: #f5efd9;
+    font-family: Arial, sans-serif;
+    font-size: 10px;
+    letter-spacing: 2px;
+}
+
+.passport-unavailable {
+    display: none;
+    width: 100%;
+    max-width: 480px;
+    margin: 35px auto;
+    padding: 35px 25px;
+    text-align: center;
+    color: var(--ink);
+    background: var(--cream);
+    border: 3px double var(--gold);
+    border-radius: 15px;
+    box-shadow: 0 20px 50px rgba(0,0,0,.35);
+    font-family: Arial, sans-serif;
+}
+
+.passport-unavailable .notice-icon {
+    font-size: 45px;
+    margin-bottom: 15px;
+}
+
+.passport-unavailable h2 {
+    color: var(--navy);
+    margin-bottom: 12px;
+}
+
+.passport-unavailable p {
+    line-height: 1.7;
+    color: #64748b;
+}
+
+.passport-unavailable .notice-status {
+    display: inline-block;
+    margin-top: 15px;
+    padding: 9px 16px;
+    border-radius: 20px;
+    color: #92400e;
+    background: #fef3c7;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+@media (max-width: 480px) {
+    body {
+        padding: 12px 10px 35px;
+    }
+
+    .passport-cover {
+        min-height: 520px;
+        margin: 15px auto;
+    }
+
+    .inside {
+        padding: 25px 17px;
+    }
+
+    .passport .cover h2 {
+        font-size: 20px;
+    }
+}
+</style>
 
 </head>
 
-<body>
+<body class="passport-is-loading">
+
+<div id="passportLoading" class="passport-loading">
+    <div class="passport-spinner"></div>
+    <h3>Loading Your Digital Passport</h3>
+    <p>Connecting securely to Global Connect...</p>
+</div>
 
 <div class="passport-cover" id="passportCover">
 
@@ -23,11 +422,27 @@
 
     <h3>DIGITAL PASSPORT</h3>
 
-    <button id="openPassportBtn">
-
+    <button id="openPassportBtn" type="button">
         Open Passport
-
     </button>
+
+</div>
+
+<div class="passport-unavailable" id="passportUnavailable">
+
+    <div class="notice-icon">🛡️</div>
+
+    <h2>Passport Not Yet Available</h2>
+
+    <p>
+        Your Global Connect profile is awaiting administrator verification.
+        Your digital passport will become available automatically once
+        your profile has been verified.
+    </p>
+
+    <div class="notice-status">
+        AWAITING ADMINISTRATOR VERIFICATION
+    </div>
 
 </div>
 
@@ -47,101 +462,57 @@
 
         <img
             id="passportPhoto"
-            class="passport-photo">
+            class="passport-photo"
+            alt="Member passport photo"
+        >
 
-        <h2 id="passportName">
+        <h2 id="passportName">Loading...</h2>
 
-            Loading...
+        <p>Passport Number</p>
 
-        </h2>
-
-        <p>
-
-            Passport No.
-
-        </p>
-
-        <h3 id="passportNumber">
-
-            GC-000000
-
-        </h3>
+        <h3 id="passportNumber">Loading...</h3>
 
         <div id="verificationSeal" class="verification-seal">
-
             VERIFIED
-
         </div>
 
         <hr>
 
-        <p>
+        <p>Country</p>
 
-            Country
+        <h3 id="passportCountry">-</h3>
 
-        </p>
+        <p>Member Since / Issue Date</p>
 
-        <h3 id="passportCountry">
+        <h3 id="passportSince">-</h3>
 
-            -
+        <p>Verification Status</p>
 
-        </h3>
+        <h3 id="passportVerification">Pending</h3>
 
-        <p>
+        <p>Membership Status</p>
 
-            Member Since
-
-        </p>
-
-        <h3 id="passportSince">
-
-            -
-
-        </h3>
-
-        <p>
-
-            Verification
-
-        </p>
-
-        <h3 id="passportVerification">
-
-            Pending
-
-        </h3>
-
-        <p>
-
-            VIP Status
-
-        </p>
+        <h3 id="passportVIP">Free</h3>
 
         <hr>
 
         <h2>🏅 Passport Stamps</h2>
 
-        <h2>🏅 Passport Stamps</h2>
-
-        </div>
+        <div id="passportStamps"></div>
 
         <hr>
 
-        <h2>📱 Verify Passport</h2>
+        <h2>📱 Passport Verification</h2>
 
-        <img id="passportQR" class="passport-qr">
+        <img
+            id="passportQR"
+            class="passport-qr"
+            alt="Passport verification QR code"
+        >
 
         <p>
-
-            Scan to verify this Global Connect Passport.
-
+            Scan this code to verify this Global Connect Passport.
         </p>
-
-        <h3 id="passportVIP">
-
-            Free
-
-        </h3>
 
         <hr>
 
@@ -152,9 +523,7 @@
             <h3>Global Connect Authority</h3>
 
             <div class="signature">
-
                 Allan Lacky
-
             </div>
 
             <small>Founder & CEO</small>
@@ -163,10 +532,14 @@
 
     </div>
 
+    <div class="passport-footer">
+        GLOBAL CONNECT • INTERNATIONAL MEMBERSHIP
+    </div>
+
 </div>
 
+<script src="js/config.js"></script>
 <script src="js/passport.js"></script>
 
 </body>
-
 </html>

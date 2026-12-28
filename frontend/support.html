@@ -1,0 +1,226 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Report a Problem | Global Connect</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            padding: 25px 15px;
+            background: #0b1020;
+            color: #fff;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        .support-container {
+            max-width: 600px;
+            margin: auto;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 25px;
+            color: #c5a04a;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        h1 {
+            font-size: 26px;
+            margin-bottom: 10px;
+        }
+
+        .intro {
+            color: #a7afc2;
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
+
+        .support-card {
+            padding: 22px;
+            background: #151d32;
+            border: 1px solid #26314b;
+            border-radius: 15px;
+        }
+
+        label {
+            display: block;
+            margin: 17px 0 8px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 13px;
+            background: #0b1020;
+            color: #fff;
+            border: 1px solid #34405b;
+            border-radius: 9px;
+            outline: none;
+            font-size: 14px;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            border-color: #c5a04a;
+        }
+
+        textarea {
+            min-height: 140px;
+            resize: vertical;
+        }
+
+        select option {
+            background: #151d32;
+        }
+
+        .submit-btn {
+            width: 100%;
+            margin-top: 22px;
+            padding: 14px;
+            background: #c5a04a;
+            color: #101522;
+            border: none;
+            border-radius: 9px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .submit-btn:hover {
+            background: #d8b45e;
+        }
+
+        .notice {
+            margin-top: 15px;
+            color: #8994aa;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .support-footer {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #26314b;
+            text-align: center;
+            color: #8994aa;
+            font-size: 12px;
+        }
+    </style>
+<script src="js/config.js"></script>
+</head>
+
+<body>
+
+    <main class="support-container">
+
+        <a href="settings.html" class="back-link">
+            ← Back to Settings
+        </a>
+
+        <h1>Report a Problem</h1>
+
+        <p class="intro">
+            Having trouble with Global Connect?
+            Let us know what happened so our support team
+            can assist you.
+        </p>
+
+        <section class="support-card">
+
+            <form id="supportForm">
+
+                <label for="category">What is the problem?</label>
+
+                <select id="category" name="category" required>
+                    <option value="">Select a category</option>
+                    <option value="Technical issue">Technical issue</option>
+                    <option value="Suspicious member">Suspicious member</option>
+                    <option value="Harassment">Harassment or abuse</option>
+                    <option value="Account issue">Account issue</option>
+                    <option value="Payment issue">Payment issue</option>
+                    <option value="Other">Other</option>
+                </select>
+
+                <label for="subject">Subject</label>
+
+                <input
+                    type="text"
+                    id="subject"
+                    name="subject"
+                    maxlength="150"
+                    placeholder="Briefly describe the problem"
+                    required
+                >
+
+                <label for="description">Description</label>
+
+                <textarea
+                    id="description"
+                    name="description"
+                    maxlength="3000"
+                    placeholder="Explain what happened..."
+                    required
+                ></textarea>
+
+                <label for="memberUsername">
+                    Reported member username (optional)
+                </label>
+
+                <input
+                    type="text"
+                    id="memberUsername"
+                    name="memberUsername"
+                    maxlength="50"
+                    placeholder="Enter username if applicable"
+                >
+
+                <button type="submit" class="submit-btn">
+                    Submit Report
+                </button>
+
+                <p class="notice">
+                    Your report will be handled privately.
+                    Submission will be enabled when the support
+                    form is connected to our backend.
+                </p>
+
+            </form>
+
+        </section>
+
+        <footer class="support-footer">
+            Global Connect<br>
+            Made with care in Kenya
+        </footer>
+
+    </main>
+
+    <script>
+        document.getElementById("supportForm").addEventListener("submit", function(event) {
+            event.preventDefault();
+
+            alert(
+                "The support form is ready, but submission has not yet " +
+                "been connected. We will enable it when we connect Supabase."
+            );
+        });
+    </script>
+
+</body>
+</html>
