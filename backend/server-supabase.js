@@ -1,4 +1,6 @@
-﻿require('dotenv').config({ path: require('path').join(__dirname, '.env') });
+﻿require('dotenv').config({
+    path: require('path').join(__dirname, '.env')
+});
 
 const crypto = require('crypto');
 const express = require('express');
@@ -8,30 +10,14 @@ const { createClient } = require('@supabase/supabase-js');
 
 const app = express();
 
-const uploadPostImage = multer({
-    storage: multer.memoryStorage(),
-    limits: { fileSize: 5 * 1024 * 1024 },
-    fileFilter: (req, file, callback) => {
-        const allowedTypes = [
-            'image/jpeg',
-            'image/png',
-            'image/webp',
-            'image/gif'
-        ];
+// ==================== CONFIGURATION ====================
 
-        if (!allowedTypes.includes(file.mimetype)) {
-            return callback(new Error('Only JPEG, PNG, WebP and GIF images are allowed.'));
-        }
-
-        callback(null, true);
-    }
-});
-
-const PORT = Number(process.env.SUPABASE_TEST_PORT || 3001);
+const PORT = Number(process.env.PORT || process.env.SUPABASE_TEST_PORT || 3001);
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
 const ADMIN_EMAIL = String(process.env.ADMIN_EMAIL || '')
     .trim()
     .toLowerCase();
@@ -40,69 +26,54 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 
 const PAYSTACK_ENABLED = process.env.PAYSTACK_ENABLED === 'true';
 const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY || '';
+
 const VIP_DURATION_DAYS = 60;
-const VIP_PRICE_USD_CENTS = 1500; // $15.00 USD
+const VIP_PRICE_USD_CENTS = 1500;
+
+const DEFAULT_FRONTEND_URL = 'https://global-connect-tan.vercel.app';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY) {
-    console.error('Missing Supabase environment variables.');
-    process.exit(1);
+if (
+    !SUPABASE_URL ||
+    !SUPABASE_ANON_KEY ||
+    !SUPABASE_SERVICE_ROLE_KEY
+) {
+    throw new Error('Missing required Supabase environment variables.');
 }
 
-// Trusted backend client. Never expose this key to the browser.
+// ==================== SUPABASE CLIENTS ====================
+
 const supabaseAdmin = createClient(
     SUPABASE_URL,
     SUPABASE_SERVICE_ROLE_KEY,
     {
         auth: {
             autoRefreshToken: false,
-            persistSession: false
+            persistSession: false,
+            detectSessionInUrl: false
         }
     }
 );
 
-// Public client for Supabase Auth operations.
-const supabasePublic = createClient(
-    SUPABASE_URL,
-    SUPABASE_ANON_KEY,
-    {
-        auth: {
-            autoRefreshToken: false,
-            persistSession: false
+function createPublicClient() {
+    return createClient(
+        SUPABASE_URL,
+        SUPABASE_ANON_KEY,
+        {
+            auth: {
+                autoRefreshToken: false,
+                persistSession: false,
+                detectSessionInUrl: false
+            }
         }
-    }
-);
+    );
+}
 
+// Kept for compatibility with other server routes.
+// Authentication routes use fresh clients to prevent session conflicts.
+const supabasePublic = createPublicClient();
 
-// Allowed frontend origins.
-const allowedOrigins = (
-    process.env.FRONTEND_URL ||
-    'http://localhost:5500,http://127.0.0.1:5500,http://localhost:3000'
-).split(',').map(origin => origin.trim());
-
-app.use(cors({
-    origin(origin, callback) {
-        if (!origin || allowedOrigins.includes(origin)) {
-            return callback(null, true);
-        }
-
-        return callback(new Error('Origin not allowed by CORS.'));
-    },
-    credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization']
-}));
-
-
-app.use(express.json({
-    limit: '1mb',
-    verify: (req, res, buf) => {
-        req.rawBody = Buffer.from(buf);
-    }
-}));
-
-// Create a Supabase client for the authenticated member (RLS active).
 function createUserClient(accessToken) {
     return createClient(
         SUPABASE_URL,
@@ -110,7 +81,8 @@ function createUserClient(accessToken) {
         {
             auth: {
                 autoRefreshToken: false,
-                persistSession: false
+                persistSession: false,
+                detectSessionInUrl: false
             },
             global: {
                 headers: {
@@ -121,13 +93,100 @@ function createUserClient(accessToken) {
     );
 }
 
-// Verify Supabase Auth access tokens.
+// ==================== IMAGE UPLOAD ====================
+
+const uploadPostImage = multer({
+    storage: multer.memoryStorage(),
+
+    limits: {
+        fileSize: 5 * 1024 * 1024,
+        files: 1
+    },
+
+    fileFilter: (req, file, callback) => {
+        const allowedTypes = [
+            'image/jpeg',
+            'image/png',
+            'image/webp',
+            'image/gif'
+        ];
+
+        if (!allowedTypes.includes(file.mimetype)) {
+            return callback(
+                new Error('Only JPEG, PNG, WebP and GIF images are allowed.')
+            );
+        }
+
+        callback(null, true);
+    }
+});
+
+// ==================== CORS CONFIGURATION ====================
+
+const configuredFrontendUrls = (
+    process.env.FRONTEND_URL || DEFAULT_FRONTEND_URL
+)
+    .split(',')
+    .map(url => url.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
+const allowedOrigins = [...new Set([
+    DEFAULT_FRONTEND_URL,
+    ...configuredFrontendUrls
+])];
+
+const frontendOrigin =
+    configuredFrontendUrls[0] || DEFAULT_FRONTEND_URL;
+
+app.use(cors({
+    origin(origin, callback) {
+        // Allow server-to-server requests and approved frontend origins.
+        if (!origin || allowedOrigins.includes(origin)) {
+            return callback(null, true);
+        }
+
+        // Reject browser access without producing a server error.
+        return callback(null, false);
+    },
+
+    credentials: true,
+
+    methods: [
+        'GET',
+        'POST',
+        'PUT',
+        'PATCH',
+        'DELETE',
+        'OPTIONS'
+    ],
+
+    allowedHeaders: [
+        'Content-Type',
+        'Authorization'
+    ],
+
+    optionsSuccessStatus: 204
+}));
+
+// Preserve the original request body for payment signature verification.
+app.use(express.json({
+    verify: (req, res, buffer) => {
+        req.rawBody = buffer;
+    }
+}));
+
+app.use(express.urlencoded({
+    extended: true
+}));
+
+// ==================== AUTH MIDDLEWARE ====================
+
 async function requireAuth(req, res, next) {
     try {
         const authorization = req.headers.authorization || '';
-        const [scheme, token] = authorization.split(' ');
+        const [scheme, token] = authorization.split(/\s+/);
 
-        if (scheme !== 'Bearer' || !token) {
+        if (scheme?.toLowerCase() !== 'bearer' || !token) {
             return res.status(401).json({
                 success: false,
                 message: 'Authentication required.'
@@ -136,7 +195,7 @@ async function requireAuth(req, res, next) {
 
         const { data, error } = await supabaseAdmin.auth.getUser(token);
 
-        if (error || !data.user) {
+        if (error || !data?.user) {
             return res.status(401).json({
                 success: false,
                 message: 'Invalid or expired session.'
@@ -147,18 +206,18 @@ async function requireAuth(req, res, next) {
         req.accessToken = token;
         req.supabase = createUserClient(token);
 
-        next();
+        return next();
+
     } catch (error) {
         console.error('Authentication error:', error.message);
 
-        return res.status(401).json({
+        return res.status(500).json({
             success: false,
-            message: 'Authentication failed.'
+            message: 'Authentication service is temporarily unavailable.'
         });
     }
 }
 
-// Administrator access is based on trusted app_metadata.
 function requireAdmin(req, res, next) {
     if (req.user?.app_metadata?.role !== 'admin') {
         return res.status(403).json({
@@ -167,22 +226,24 @@ function requireAdmin(req, res, next) {
         });
     }
 
-    next();
+    return next();
 }
 
-// ==================== SHARED VIP / MATCH / BLOCK HELPERS ====================
+// ==================== VIP / MATCH / BLOCK HELPERS ====================
 
 async function isBlockedBetween(userA, userB) {
     const { data, error } = await supabaseAdmin
         .from('blocks')
         .select('id')
         .or(
-            `and(blocker_id.eq.${userA},blocked_id.eq.${userB}),and(blocker_id.eq.${userB},blocked_id.eq.${userA})`
+            `and(blocker_id.eq.${userA},blocked_id.eq.${userB}),` +
+            `and(blocker_id.eq.${userB},blocked_id.eq.${userA})`
         )
         .limit(1);
 
     if (error) throw error;
-    return Boolean(data && data.length);
+
+    return Boolean(data?.length);
 }
 
 async function isVipActive(userId) {
@@ -195,7 +256,8 @@ async function isVipActive(userId) {
         .limit(1);
 
     if (error) throw error;
-    return Boolean(data && data.length);
+
+    return Boolean(data?.length);
 }
 
 async function hasAcceptedMatch(userA, userB) {
@@ -203,16 +265,25 @@ async function hasAcceptedMatch(userA, userB) {
         .from('matches')
         .select('id')
         .or(
-            `and(user_one.eq.${userA},user_two.eq.${userB}),and(user_one.eq.${userB},user_two.eq.${userA})`
+            `and(user_one.eq.${userA},user_two.eq.${userB}),` +
+            `and(user_one.eq.${userB},user_two.eq.${userA})`
         )
         .limit(1);
 
     if (error) throw error;
-    return Boolean(data && data.length);
+
+    return Boolean(data?.length);
 }
 
-// Enforce VIP-or-accepted-match rule on the backend.
 async function canMessageMember(senderId, recipientId) {
+    if (senderId === recipientId) {
+        return {
+            allowed: false,
+            status: 400,
+            message: 'You cannot message yourself.'
+        };
+    }
+
     if (await isBlockedBetween(senderId, recipientId)) {
         return {
             allowed: false,
@@ -236,9 +307,10 @@ async function canMessageMember(senderId, recipientId) {
     };
 }
 
-// Recompute VIP status across active Paystack + manual admin grants and sync profiles.membership.
+// Synchronize membership with active subscriptions.
 async function syncUserVipMembership(userId) {
     const nowIso = new Date().toISOString();
+
     const { data: activeSubs, error } = await supabaseAdmin
         .from('subscriptions')
         .select('id, source, expires_at')
@@ -249,18 +321,27 @@ async function syncUserVipMembership(userId) {
 
     if (error) throw error;
 
-    const subs = activeSubs || [];
-    const isVip = subs.length > 0;
-    const latestExpiry = isVip ? subs[0].expires_at : null;
-    const sources = [...new Set(subs.map(s => s.source))];
+    const subscriptions = activeSubs || [];
+    const isVip = subscriptions.length > 0;
+    const latestExpiry = isVip
+        ? subscriptions[0].expires_at
+        : null;
 
-    await supabaseAdmin
+    const sources = [
+        ...new Set(
+            subscriptions.map(subscription => subscription.source)
+        )
+    ];
+
+    const { error: updateError } = await supabaseAdmin
         .from('profiles')
         .update({
             membership: isVip ? 'VIP' : 'Free',
             updated_at: nowIso
         })
         .eq('id', userId);
+
+    if (updateError) throw updateError;
 
     return {
         isVip,
@@ -272,22 +353,25 @@ async function syncUserVipMembership(userId) {
 
 // ==================== AUTH ROUTES ====================
 
-
+// Register a new member.
 app.post('/api/auth/register', async (req, res) => {
     try {
-        const fullName = String(req.body.full_name || '').trim();
-        const email = String(req.body.email || '').trim().toLowerCase();
-        const password = String(req.body.password || '');
+        const fullName = String(req.body?.full_name || '').trim();
+        const email = String(req.body?.email || '')
+            .trim()
+            .toLowerCase();
 
-        const ageValue = String(req.body.age ?? '').trim();
+        const password = String(req.body?.password || '');
+
+        const ageValue = String(req.body?.age ?? '').trim();
         const age = ageValue ? Number(ageValue) : null;
 
-        const gender = String(req.body.gender || '').trim();
-        const lookingFor = String(req.body.looking_for || '').trim();
-        const country = String(req.body.country || '').trim();
-        const whatsapp = String(req.body.whatsapp || '').trim();
-        const occupation = String(req.body.occupation || '').trim();
-        const bio = String(req.body.bio || '').trim();
+        const gender = String(req.body?.gender || '').trim();
+        const lookingFor = String(req.body?.looking_for || '').trim();
+        const country = String(req.body?.country || '').trim();
+        const whatsapp = String(req.body?.whatsapp || '').trim();
+        const occupation = String(req.body?.occupation || '').trim();
+        const bio = String(req.body?.bio || '').trim();
 
         if (!fullName || !email || !password) {
             return res.status(400).json({
@@ -296,14 +380,24 @@ app.post('/api/auth/register', async (req, res) => {
             });
         }
 
-        if (password.length < 8) {
+        if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
             return res.status(400).json({
                 success: false,
-                message: 'Password must contain at least 8 characters.'
+                message: 'Please enter a valid email address.'
             });
         }
 
-        if (age !== null && (!Number.isInteger(age) || age < 18 || age > 120)) {
+        if (password.length < 8 || password.length > 72) {
+            return res.status(400).json({
+                success: false,
+                message: 'Password must contain between 8 and 72 characters.'
+            });
+        }
+
+        if (
+            age !== null &&
+            (!Number.isInteger(age) || age < 18 || age > 120)
+        ) {
             return res.status(400).json({
                 success: false,
                 message: 'Age must be a whole number between 18 and 120.'
@@ -317,7 +411,10 @@ app.post('/api/auth/register', async (req, res) => {
             'Woman to Woman'
         ];
 
-        if (lookingFor && !allowedLookingFor.includes(lookingFor)) {
+        if (
+            lookingFor &&
+            !allowedLookingFor.includes(lookingFor)
+        ) {
             return res.status(400).json({
                 success: false,
                 message: 'Please select a valid Looking For option.'
@@ -338,9 +435,12 @@ app.post('/api/auth/register', async (req, res) => {
             });
         }
 
-        const { data, error } = await supabasePublic.auth.signUp({
+        const authClient = createPublicClient();
+
+        const { data, error } = await authClient.auth.signUp({
             email,
             password,
+
             options: {
                 data: {
                     full_name: fullName,
@@ -364,14 +464,18 @@ app.post('/api/auth/register', async (req, res) => {
 
         return res.status(201).json({
             success: true,
+
             message: data.session
                 ? 'Registration successful.'
                 : 'Check your email to confirm your account.',
+
             user: data.user,
             session: data.session
         });
+
     } catch (error) {
         console.error('Registration error:', error.message);
+
         return res.status(500).json({
             success: false,
             message: 'Registration could not be completed.'
@@ -379,20 +483,25 @@ app.post('/api/auth/register', async (req, res) => {
     }
 });
 
-
+// Verify signup email code.
 app.post('/api/auth/verify-signup-code', async (req, res) => {
     try {
-        const email = String(req.body.email || '').trim().toLowerCase();
-        const token = String(req.body.code || '').trim();
+        const email = String(req.body?.email || '')
+            .trim()
+            .toLowerCase();
 
-        if (!email || !/^\d{8}$/.test(token)) {
+        const token = String(req.body?.code || '').trim();
+
+        if (!email || !/^\d{6,8}$/.test(token)) {
             return res.status(400).json({
                 success: false,
-                message: 'Enter your email and valid 8-digit code.'
+                message: 'Enter your email and a valid verification code.'
             });
         }
 
-        const { data, error } = await supabasePublic.auth.verifyOtp({
+        const authClient = createPublicClient();
+
+        const { data, error } = await authClient.auth.verifyOtp({
             email,
             token,
             type: 'signup'
@@ -411,8 +520,10 @@ app.post('/api/auth/verify-signup-code', async (req, res) => {
             user: data.user,
             session: data.session
         });
+
     } catch (error) {
         console.error('Signup verification error:', error.message);
+
         return res.status(500).json({
             success: false,
             message: 'Unable to verify email right now.'
@@ -420,10 +531,14 @@ app.post('/api/auth/verify-signup-code', async (req, res) => {
     }
 });
 
+// Login.
 app.post('/api/auth/login', async (req, res) => {
     try {
-        const email = String(req.body.email || '').trim().toLowerCase();
-        const password = String(req.body.password || '');
+        const email = String(req.body?.email || '')
+            .trim()
+            .toLowerCase();
+
+        const password = String(req.body?.password || '');
 
         if (!email || !password) {
             return res.status(400).json({
@@ -432,12 +547,15 @@ app.post('/api/auth/login', async (req, res) => {
             });
         }
 
-        const { data, error } = await supabasePublic.auth.signInWithPassword({
-            email,
-            password
-        });
+        const authClient = createPublicClient();
 
-        if (error || !data.session) {
+        const { data, error } =
+            await authClient.auth.signInWithPassword({
+                email,
+                password
+            });
+
+        if (error || !data?.session) {
             return res.status(401).json({
                 success: false,
                 message: 'Invalid credentials or email confirmation required.'
@@ -450,8 +568,10 @@ app.post('/api/auth/login', async (req, res) => {
             user: data.user,
             session: data.session
         });
+
     } catch (error) {
         console.error('Login error:', error.message);
+
         return res.status(500).json({
             success: false,
             message: 'Login could not be completed.'
@@ -459,6 +579,7 @@ app.post('/api/auth/login', async (req, res) => {
     }
 });
 
+// Logout.
 app.post('/api/auth/logout', requireAuth, async (req, res) => {
     try {
         const { error } = await supabaseAdmin.auth.admin.signOut(
@@ -477,8 +598,10 @@ app.post('/api/auth/logout', requireAuth, async (req, res) => {
             success: true,
             message: 'Logged out successfully.'
         });
+
     } catch (error) {
         console.error('Logout error:', error.message);
+
         return res.status(500).json({
             success: false,
             message: 'Logout could not be completed.'
@@ -486,9 +609,12 @@ app.post('/api/auth/logout', requireAuth, async (req, res) => {
     }
 });
 
+// Request password reset.
 app.post('/api/auth/forgot-password', async (req, res) => {
     try {
-        const email = String(req.body.email || '').trim().toLowerCase();
+        const email = String(req.body?.email || '')
+            .trim()
+            .toLowerCase();
 
         if (!email) {
             return res.status(400).json({
@@ -497,30 +623,31 @@ app.post('/api/auth/forgot-password', async (req, res) => {
             });
         }
 
-        const frontendOrigin = (
-            process.env.FRONTEND_URL ||
-            'http://localhost:5500'
-        ).split(',')[0].trim();
-
         const redirectTo =
             process.env.RESET_PASSWORD_REDIRECT_URL ||
-            `${frontendOrigin}/reset-password.html`;
+            `${frontendOrigin}/new-password.html`;
 
-        const { error } = await supabasePublic.auth.resetPasswordForEmail(
-            email,
-            { redirectTo }
-        );
+        const authClient = createPublicClient();
+
+        const { error } =
+            await authClient.auth.resetPasswordForEmail(
+                email,
+                { redirectTo }
+            );
 
         if (error) {
             console.error('Password reset error:', error.message);
         }
 
+        // Avoid revealing whether an email is registered.
         return res.json({
             success: true,
-            message: 'If an account exists, a password-reset link will be sent.'
+            message: 'If an account exists, a verification code will be sent. Check your inbox or Spam/Junk folder.'
         });
+
     } catch (error) {
         console.error('Forgot-password error:', error.message);
+
         return res.status(500).json({
             success: false,
             message: 'Password-reset request could not be processed.'
@@ -528,14 +655,59 @@ app.post('/api/auth/forgot-password', async (req, res) => {
     }
 });
 
-// ======================
-// ADMIN ACCOUNT PROVISIONING
-// ======================
+// Verify password-reset recovery code.
+app.post('/api/auth/verify-reset-code', async (req, res) => {
+    try {
+        const email = String(req.body?.email || '')
+            .trim()
+            .toLowerCase();
+
+        const token = String(req.body?.token || '').trim();
+
+        if (!email || !token) {
+            return res.status(400).json({
+                success: false,
+                message: 'Email and verification code are required.'
+            });
+        }
+
+        const authClient = createPublicClient();
+
+        const { data, error } = await authClient.auth.verifyOtp({
+            email,
+            token,
+            type: 'recovery'
+        });
+
+        if (error || !data?.session?.access_token) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid or expired verification code.'
+            });
+        }
+
+        return res.json({
+            success: true,
+            message: 'Code verified successfully.',
+            access_token: data.session.access_token
+        });
+
+    } catch (error) {
+        console.error('Recovery verification error:', error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Unable to verify the code.'
+        });
+    }
+});
+
+// ==================== ADMIN PROVISIONING ====================
 
 async function provisionAdminAccount() {
     if (!ADMIN_EMAIL || !ADMIN_PASSWORD) {
         throw new Error(
-            'ADMIN_EMAIL or ADMIN_PASSWORD is missing from backend/.env'
+            'ADMIN_EMAIL or ADMIN_PASSWORD is missing from backend environment variables.'
         );
     }
 
@@ -549,12 +721,12 @@ async function provisionAdminAccount() {
     let page = 1;
     const perPage = 1000;
 
-    // Find the administrator account, checking all pages.
     while (true) {
-        const { data, error } = await supabaseAdmin.auth.admin.listUsers({
-            page,
-            perPage
-        });
+        const { data, error } =
+            await supabaseAdmin.auth.admin.listUsers({
+                page,
+                perPage
+            });
 
         if (error) throw error;
 
@@ -562,24 +734,28 @@ async function provisionAdminAccount() {
             user => user.email?.toLowerCase() === ADMIN_EMAIL
         );
 
-        if (adminUser || data.users.length < perPage) break;
+        if (adminUser || data.users.length < perPage) {
+            break;
+        }
 
         page++;
     }
 
     if (!adminUser) {
-        // Create administrator account.
-        const { data, error } = await supabaseAdmin.auth.admin.createUser({
-            email: ADMIN_EMAIL,
-            password: ADMIN_PASSWORD,
-            email_confirm: true,
-            app_metadata: {
-                role: 'admin'
-            },
-            user_metadata: {
-                full_name: 'Platform Administrator'
-            }
-        });
+        const { data, error } =
+            await supabaseAdmin.auth.admin.createUser({
+                email: ADMIN_EMAIL,
+                password: ADMIN_PASSWORD,
+                email_confirm: true,
+
+                app_metadata: {
+                    role: 'admin'
+                },
+
+                user_metadata: {
+                    full_name: 'Platform Administrator'
+                }
+            });
 
         if (error) throw error;
 
@@ -587,13 +763,11 @@ async function provisionAdminAccount() {
 
         console.log('Administrator account created.');
 
-    } else {
-        // Synchronize existing administrator password and role.
+    } else if (adminUser.app_metadata?.role !== 'admin') {
         const { data, error } =
             await supabaseAdmin.auth.admin.updateUserById(
                 adminUser.id,
                 {
-                    password: ADMIN_PASSWORD,
                     app_metadata: {
                         ...(adminUser.app_metadata || {}),
                         role: 'admin'
@@ -605,30 +779,41 @@ async function provisionAdminAccount() {
 
         adminUser = data.user;
 
-        console.log(
-            'Existing administrator account updated successfully.'
-        );
+        console.log('Administrator role synchronized.');
     }
 
-    console.log(
-        'Administrator provisioning completed:',
-        ADMIN_EMAIL
-    );
+    console.log('Administrator provisioning completed.');
+
+    return adminUser;
 }
 
-// Update password using the authenticated user's session.
+// ==================== PASSWORD UPDATE ====================
+
 app.post('/api/auth/update-password', requireAuth, async (req, res) => {
     try {
-        const password = String(req.body.password || '');
+        const password = String(req.body?.password || '');
 
-        if (password.length < 8) {
+        if (password.length < 8 || password.length > 72) {
             return res.status(400).json({
                 success: false,
-                message: 'Password must contain at least 8 characters.'
+                message: 'Password must contain between 8 and 72 characters.'
             });
         }
 
-        const { error } = await req.supabase.auth.updateUser({ password });
+        const response = await fetch(
+            `${SUPABASE_URL}/auth/v1/user`,
+            {
+                method: 'PUT',
+                headers: {
+                    apikey: SUPABASE_ANON_KEY,
+                    Authorization: `Bearer ${req.accessToken}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ password })
+            }
+        );
+
+        const error = !response.ok;
 
         if (error) {
             return res.status(400).json({
@@ -641,8 +826,10 @@ app.post('/api/auth/update-password', requireAuth, async (req, res) => {
             success: true,
             message: 'Password updated successfully.'
         });
+
     } catch (error) {
         console.error('Password update error:', error.message);
+
         return res.status(500).json({
             success: false,
             message: 'Password update could not be completed.'
@@ -650,24 +837,50 @@ app.post('/api/auth/update-password', requireAuth, async (req, res) => {
     }
 });
 
-// Basic server health check.
+// ==================== HEALTH CHECK ====================
+
 app.get('/api/health', (req, res) => {
-    res.json({
+    return res.json({
         success: true,
         message: 'Global Love Connect Supabase server is running.',
-        databaseConfigured: true,
-        authenticationConfigured: true,
+        databaseConfigured: Boolean(
+            SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY
+        ),
+        authenticationConfigured: Boolean(SUPABASE_ANON_KEY),
         paystackEnabled: PAYSTACK_ENABLED
     });
 });
 
-// ==================== PROFILE & DISCOVER ROUTES ====================
+// ==================== PROFILE ROUTES ====================
 
 app.get('/api/auth/me', requireAuth, async (req, res) => {
     try {
         const { data: profile, error } = await req.supabase
             .from('profiles')
-            .select('id, full_name, email, age, gender, country, whatsapp, occupation, bio, interests, looking_for, profile_picture, membership, verification_status, account_status, passport_number, passport_verified, passport_issued_at, achievements, last_seen, created_at, updated_at')
+            .select(`
+                id,
+                full_name,
+                email,
+                age,
+                gender,
+                country,
+                whatsapp,
+                occupation,
+                bio,
+                interests,
+                looking_for,
+                profile_picture,
+                membership,
+                verification_status,
+                account_status,
+                passport_number,
+                passport_verified,
+                passport_issued_at,
+                achievements,
+                last_seen,
+                created_at,
+                updated_at
+            `)
             .eq('id', req.user.id)
             .maybeSingle();
 
@@ -690,13 +903,13 @@ app.get('/api/auth/me', requireAuth, async (req, res) => {
         return res.json({
             success: true,
 
-            // Administrator role comes from trusted Supabase Auth metadata.
-            isAdmin: req.user.app_metadata?.role === 'admin',
+            isAdmin:
+                req.user.app_metadata?.role === 'admin',
 
             user: {
+                ...profile,
                 id: req.user.id,
-                email: req.user.email,
-                ...profile
+                email: req.user.email
             }
         });
 
@@ -710,24 +923,31 @@ app.get('/api/auth/me', requireAuth, async (req, res) => {
     }
 });
 
-
 // ==================== DIGITAL PASSPORT ROUTES ====================
 
-// Issue a passport only to members whose profiles are admin-verified.
+// Issue passports only to administrator-verified members.
 app.post('/api/passport/issue', requireAuth, async (req, res) => {
     try {
         const userId = req.user.id;
 
-        const { data: profile, error: profileError } = await supabaseAdmin
-            .from('profiles')
-            .select(
-                'id, full_name, country, profile_picture, membership, verification_status, passport_number, passport_verified, passport_issued_at'
-            )
-            .eq('id', userId)
-            .maybeSingle();
+        const { data: profile, error: profileError } =
+            await supabaseAdmin
+                .from('profiles')
+                .select(`
+                    id,
+                    verification_status,
+                    passport_number,
+                    passport_verified,
+                    passport_issued_at
+                `)
+                .eq('id', userId)
+                .maybeSingle();
 
         if (profileError) {
-            console.error('Passport profile lookup error:', profileError.message);
+            console.error(
+                'Passport profile lookup error:',
+                profileError.message
+            );
 
             return res.status(500).json({
                 success: false,
@@ -742,10 +962,7 @@ app.post('/api/passport/issue', requireAuth, async (req, res) => {
             });
         }
 
-        const isAdminVerified =
-            String(profile.verification_status || '').trim().toLowerCase() === 'verified';
-
-        if (!isAdminVerified) {
+        if (String(profile.verification_status || '').trim().toLowerCase() !== 'verified') {
             return res.status(403).json({
                 success: false,
                 message: 'Your profile must be verified by an administrator before a passport can be issued.'
@@ -754,14 +971,20 @@ app.post('/api/passport/issue', requireAuth, async (req, res) => {
 
         let passportNumber = profile.passport_number;
         let passportIssuedAt = profile.passport_issued_at;
-        let passportVerified = profile.passport_verified === true;
+        let passportVerified =
+            profile.passport_verified === true;
 
-        // Preserve an existing passport; only generate a new one if missing.
         if (!passportNumber || !passportIssuedAt) {
-            const candidateNumber = `GC-${crypto.randomBytes(6).toString('hex').toUpperCase()}`;
-            const candidateIssuedAt = passportIssuedAt || new Date().toISOString();
+            const candidateNumber =
+                passportNumber ||
+                `GC-${crypto.randomBytes(6)
+                    .toString('hex')
+                    .toUpperCase()}`;
 
-            const { data: updatedProfile, error: updateError } = await supabaseAdmin
+            const candidateIssuedAt =
+                passportIssuedAt || new Date().toISOString();
+
+            let query = supabaseAdmin
                 .from('profiles')
                 .update({
                     passport_number: candidateNumber,
@@ -769,12 +992,33 @@ app.post('/api/passport/issue', requireAuth, async (req, res) => {
                     passport_issued_at: candidateIssuedAt
                 })
                 .eq('id', userId)
-                .is('passport_number', null)
-                .select('passport_number, passport_verified, passport_issued_at')
-                .maybeSingle();
+                .eq(
+                    'verification_status',
+                    profile.verification_status
+                );
+
+            query = passportNumber
+                ? query.eq('passport_number', passportNumber)
+                : query.is('passport_number', null);
+
+            query = passportIssuedAt
+                ? query.eq('passport_issued_at', passportIssuedAt)
+                : query.is('passport_issued_at', null);
+
+            const { data: updatedProfile, error: updateError } =
+                await query
+                    .select(`
+                        passport_number,
+                        passport_verified,
+                        passport_issued_at
+                    `)
+                    .maybeSingle();
 
             if (updateError) {
-                console.error('Passport issuance error:', updateError.message);
+                console.error(
+                    'Passport issuance error:',
+                    updateError.message
+                );
 
                 return res.status(500).json({
                     success: false,
@@ -783,61 +1027,62 @@ app.post('/api/passport/issue', requireAuth, async (req, res) => {
             }
 
             if (updatedProfile) {
-                passportNumber = updatedProfile.passport_number;
-                passportVerified = updatedProfile.passport_verified === true;
-                passportIssuedAt = updatedProfile.passport_issued_at;
-            } else {
-                // Another request won the race; re-read the persisted passport.
-                const { data: existingProfile, error: rereadError } = await supabaseAdmin
-                    .from('profiles')
-                    .select('passport_number, passport_verified, passport_issued_at')
-                    .eq('id', userId)
-                    .maybeSingle();
+                passportNumber =
+                    updatedProfile.passport_number;
 
-                if (rereadError || !existingProfile?.passport_number) {
-                    return res.status(500).json({
+                passportIssuedAt =
+                    updatedProfile.passport_issued_at;
+
+                passportVerified =
+                    updatedProfile.passport_verified === true;
+
+            } else {
+                const { data: existingProfile, error: rereadError } =
+                    await supabaseAdmin
+                        .from('profiles')
+                        .select(`
+                            verification_status,
+                            passport_number,
+                            passport_verified,
+                            passport_issued_at
+                        `)
+                        .eq('id', userId)
+                        .maybeSingle();
+
+                if (
+                    rereadError ||
+                    !existingProfile?.passport_number ||
+                    !existingProfile?.passport_issued_at ||
+                    String(existingProfile.verification_status || '').trim().toLowerCase() !== 'verified'
+                ) {
+                    return res.status(409).json({
                         success: false,
-                        message: 'Could not finalize your passport. Please try again.'
+                        message: 'Passport eligibility changed. Please try again.'
                     });
                 }
 
-                passportNumber = existingProfile.passport_number;
-                passportVerified = existingProfile.passport_verified === true;
-                passportIssuedAt = existingProfile.passport_issued_at;
+                passportNumber =
+                    existingProfile.passport_number;
+
+                passportIssuedAt =
+                    existingProfile.passport_issued_at;
+
+                passportVerified =
+                    existingProfile.passport_verified === true;
             }
         }
 
-        // Restore passport_verified only while the member's profile remains admin-verified.
+        // Do not restore passport verification after admin revocation.
         if (!passportVerified) {
-            const { data: verifiedProfile, error: verifyError } = await supabaseAdmin
-                .from('profiles')
-                .update({ passport_verified: true })
-                .eq('id', userId)
-                .select('passport_verified')
-                .maybeSingle();
-
-            if (verifyError || !verifiedProfile) {
-                console.error('Passport verification update error:', verifyError?.message);
-
-                return res.status(500).json({
-                    success: false,
-                    message: 'Could not verify your passport.'
-                });
-            }
-
-            passportVerified = verifiedProfile.passport_verified === true;
+            return res.status(403).json({
+                success: false,
+                message: 'Your passport is currently not verified. Please contact an administrator.'
+            });
         }
-
-        const frontendBase = (
-            process.env.FRONTEND_URL ||
-            'http://localhost:5500'
-        )
-            .split(',')[0]
-            .trim()
-            .replace(/\/+$/, '');
 
         const verificationUrl =
-            `${frontendBase}/passport-verify.html?passport=${encodeURIComponent(passportNumber)}`;
+            `${frontendOrigin}/passport-verify.html?passport=` +
+            encodeURIComponent(passportNumber);
 
         return res.json({
             success: true,
@@ -847,6 +1092,7 @@ app.post('/api/passport/issue', requireAuth, async (req, res) => {
             passportIssuedAt,
             verificationUrl
         });
+
     } catch (error) {
         console.error('Passport issuance error:', error.message);
 
@@ -857,12 +1103,13 @@ app.post('/api/passport/issue', requireAuth, async (req, res) => {
     }
 });
 
-// Public live passport verification.
+// Public passport verification.
 app.get('/api/passport/:passportNumber', async (req, res) => {
     try {
-        const passportNumber = String(req.params.passportNumber || '')
-            .trim()
-            .toUpperCase();
+        const passportNumber =
+            String(req.params.passportNumber || '')
+                .trim()
+                .toUpperCase();
 
         if (!/^GC-[A-F0-9]{12}$/.test(passportNumber)) {
             return res.status(400).json({
@@ -871,22 +1118,27 @@ app.get('/api/passport/:passportNumber', async (req, res) => {
             });
         }
 
-        const { data: profile, error } = await supabaseAdmin
-            .from('profiles')
-            .select(`
-                full_name,
-                country,
-                profile_picture,
-                membership,
-                passport_number,
-                passport_verified,
-                passport_issued_at
-            `)
-            .eq('passport_number', passportNumber)
-            .maybeSingle();
+        const { data: profile, error } =
+            await supabaseAdmin
+                .from('profiles')
+                .select(`
+                    full_name,
+                    country,
+                    profile_picture,
+                    membership,
+                    verification_status,
+                    passport_number,
+                    passport_verified,
+                    passport_issued_at
+                `)
+                .eq('passport_number', passportNumber)
+                .maybeSingle();
 
         if (error) {
-            console.error('Public passport lookup error:', error.message);
+            console.error(
+                'Public passport lookup error:',
+                error.message
+            );
 
             return res.status(500).json({
                 success: false,
@@ -901,21 +1153,43 @@ app.get('/api/passport/:passportNumber', async (req, res) => {
             });
         }
 
-        const isVerified = profile.passport_verified === true;
+        const isVerified =
+            profile.passport_verified === true &&
+            String(profile.verification_status || '').trim().toLowerCase() === 'verified';
 
         return res.json({
             success: true,
-            fullName: profile.full_name || 'Global Connect Member',
-            country: profile.country || 'Not provided',
-            profilePicture: profile.profile_picture || '',
-            membership: profile.membership || 'Free',
-            passportNumber: profile.passport_number,
-            passportIssuedAt: profile.passport_issued_at,
-            passportVerified: isVerified,
-            verificationStatus: isVerified ? 'Verified' : 'Not verified'
+
+            fullName:
+                profile.full_name || 'Global Connect Member',
+
+            country:
+                profile.country || 'Not provided',
+
+            profilePicture:
+                profile.profile_picture || '',
+
+            membership:
+                profile.membership || 'Free',
+
+            passportNumber:
+                profile.passport_number,
+
+            passportIssuedAt:
+                profile.passport_issued_at,
+
+            passportVerified:
+                isVerified,
+
+            verificationStatus:
+                isVerified ? 'Verified' : 'Not verified'
         });
+
     } catch (error) {
-        console.error('Public passport verification error:', error.message);
+        console.error(
+            'Public passport verification error:',
+            error.message
+        );
 
         return res.status(500).json({
             success: false,
@@ -924,9 +1198,12 @@ app.get('/api/passport/:passportNumber', async (req, res) => {
     }
 });
 
+// ==================== PUBLIC MEMBER PROFILE ====================
+
 app.get('/api/profile/:id', requireAuth, async (req, res) => {
     try {
-        const profileId = String(req.params.id || '').trim();
+        const profileId =
+            String(req.params.id || '').trim();
 
         if (!UUID_RE.test(profileId)) {
             return res.status(400).json({
@@ -935,29 +1212,34 @@ app.get('/api/profile/:id', requireAuth, async (req, res) => {
             });
         }
 
-        const { data: profile, error } = await req.supabase
-            .from('profiles')
-            .select(`
-                id,
-                full_name,
-                age,
-                gender,
-                country,
-                occupation,
-                bio,
-                interests,
-                looking_for,
-                profile_picture,
-                membership,
-                verification_status,
-                last_seen,
-                created_at
-            `)
-            .eq('id', profileId)
-            .maybeSingle();
+        const { data: profile, error } =
+            await req.supabase
+                .from('profiles')
+                .select(`
+                    id,
+                    full_name,
+                    age,
+                    gender,
+                    country,
+                    occupation,
+                    bio,
+                    interests,
+                    looking_for,
+                    profile_picture,
+                    membership,
+                    verification_status,
+                    last_seen,
+                    created_at
+                `)
+                .eq('id', profileId)
+                .maybeSingle();
 
         if (error) {
-            console.error('Public profile lookup error:', error.message);
+            console.error(
+                'Public profile lookup error:',
+                error.message
+            );
+
             return res.status(500).json({
                 success: false,
                 message: 'Could not load this profile.'
@@ -973,9 +1255,13 @@ app.get('/api/profile/:id', requireAuth, async (req, res) => {
 
         return res.json({
             success: true,
+
             _id: profile.id,
             id: profile.id,
-            fullName: profile.full_name || 'Member',
+
+            fullName:
+                profile.full_name || 'Member',
+
             age: profile.age,
             gender: profile.gender,
             country: profile.country,
@@ -985,12 +1271,18 @@ app.get('/api/profile/:id', requireAuth, async (req, res) => {
             lookingFor: profile.looking_for,
             profilePicture: profile.profile_picture,
             membership: profile.membership,
-            verificationStatus: profile.verification_status,
+            verificationStatus:
+                profile.verification_status,
             lastSeen: profile.last_seen,
             createdAt: profile.created_at
         });
+
     } catch (error) {
-        console.error('Public profile error:', error.message);
+        console.error(
+            'Public profile error:',
+            error.message
+        );
+
         return res.status(500).json({
             success: false,
             message: 'Server error while loading profile.'
@@ -1015,6 +1307,17 @@ app.put('/api/profile', requireAuth, async (req, res) => {
             looking_for: 'lookingFor'
         };
 
+        const limits = {
+            full_name: 100,
+            gender: 30,
+            country: 100,
+            whatsapp: 30,
+            occupation: 100,
+            bio: 500,
+            interests: 500,
+            looking_for: 300
+        };
+
         for (const [column, camelCase] of Object.entries(allowedFields)) {
             const value = body[column] !== undefined
                 ? body[column]
@@ -1028,7 +1331,11 @@ app.put('/api/profile', requireAuth, async (req, res) => {
                 } else {
                     const age = Number(value);
 
-                    if (!Number.isInteger(age) || age < 18 || age > 120) {
+                    if (
+                        !Number.isInteger(age) ||
+                        age < 18 ||
+                        age > 120
+                    ) {
                         return res.status(400).json({
                             success: false,
                             message: 'Age must be between 18 and 120.'
@@ -1047,17 +1354,6 @@ app.put('/api/profile', requireAuth, async (req, res) => {
                     message: `Invalid value for ${column}.`
                 });
             }
-
-            const limits = {
-                full_name: 100,
-                gender: 30,
-                country: 100,
-                whatsapp: 30,
-                occupation: 100,
-                bio: 500,
-                interests: 500,
-                looking_for: 300
-            };
 
             const cleaned = value.trim();
 
@@ -1078,7 +1374,10 @@ app.put('/api/profile', requireAuth, async (req, res) => {
             });
         }
 
-        if (updates.full_name !== undefined && !updates.full_name) {
+        if (
+            updates.full_name !== undefined &&
+            !updates.full_name
+        ) {
             return res.status(400).json({
                 success: false,
                 message: 'Full name cannot be empty.'
@@ -1092,9 +1391,18 @@ app.put('/api/profile', requireAuth, async (req, res) => {
             .update(updates)
             .eq('id', req.user.id)
             .select(`
-                id, full_name, age, gender, country, whatsapp,
-                occupation, bio, interests, looking_for,
-                profile_picture, updated_at
+                id,
+                full_name,
+                age,
+                gender,
+                country,
+                whatsapp,
+                occupation,
+                bio,
+                interests,
+                looking_for,
+                profile_picture,
+                updated_at
             `)
             .single();
 
@@ -1105,8 +1413,10 @@ app.put('/api/profile', requireAuth, async (req, res) => {
             message: 'Profile updated successfully.',
             user: profile
         });
+
     } catch (error) {
-        console.error('Profile update error:', error);
+        console.error('Profile update error:', error.message);
+
         return res.status(500).json({
             success: false,
             message: 'Unable to update your profile.'
@@ -1114,29 +1424,40 @@ app.put('/api/profile', requireAuth, async (req, res) => {
     }
 });
 
-
 // ==================== PROFILE PHOTO GALLERY ====================
 
-// Upload an additional profile photo
+// Upload an additional profile photo.
 app.post(
     '/api/profile/photos',
     requireAuth,
+
     (req, res, next) => {
-        uploadPostImage.single('image')(req, res, (error) => {
-            if (error) {
-                const status = error.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+        uploadPostImage.single('image')(
+            req,
+            res,
+            error => {
+                if (error) {
+                    const status =
+                        error.code === 'LIMIT_FILE_SIZE'
+                            ? 413
+                            : 400;
 
-                return res.status(status).json({
-                    success: false,
-                    message: error.message || 'Invalid image upload.'
-                });
+                    return res.status(status).json({
+                        success: false,
+                        message:
+                            error.message ||
+                            'Invalid image upload.'
+                    });
+                }
+
+                return next();
             }
-
-            next();
-        });
+        );
     },
+
     async (req, res) => {
         let uploadedPath = null;
+        let photoCreated = false;
 
         try {
             if (!req.file) {
@@ -1153,7 +1474,8 @@ app.post(
                 'image/gif': 'gif'
             };
 
-            const extension = extensions[req.file.mimetype];
+            const extension =
+                extensions[req.file.mimetype];
 
             if (!extension) {
                 return res.status(400).json({
@@ -1164,56 +1486,67 @@ app.post(
 
             const userId = req.user.id;
 
-            uploadedPath = `${userId}/${crypto.randomUUID()}.${extension}`;
+            uploadedPath =
+                `${userId}/${crypto.randomUUID()}.${extension}`;
 
-            const { error: uploadError } = await supabaseAdmin
-                .storage
-                .from('profile-photos')
-                .upload(uploadedPath, req.file.buffer, {
-                    contentType: req.file.mimetype,
-                    upsert: false
-                });
+            const { error: uploadError } =
+                await supabaseAdmin.storage
+                    .from('profile-photos')
+                    .upload(
+                        uploadedPath,
+                        req.file.buffer,
+                        {
+                            contentType: req.file.mimetype,
+                            upsert: false
+                        }
+                    );
 
             if (uploadError) throw uploadError;
 
-            const { data: publicData } = supabaseAdmin
-                .storage
-                .from('profile-photos')
-                .getPublicUrl(uploadedPath);
+            const { data: publicData } =
+                supabaseAdmin.storage
+                    .from('profile-photos')
+                    .getPublicUrl(uploadedPath);
 
             const imageUrl = publicData.publicUrl;
 
-            const { data: photo, error: insertError } = await supabaseAdmin
-                .from('profile_photos')
-                .insert({
-                    user_id: userId,
-                    storage_path: uploadedPath,
-                    image_url: imageUrl
-                })
-                .select('id, user_id, image_url, created_at')
-                .single();
+            const { data: photo, error: insertError } =
+                await supabaseAdmin
+                    .from('profile_photos')
+                    .insert({
+                        user_id: userId,
+                        storage_path: uploadedPath,
+                        image_url: imageUrl
+                    })
+                    .select(`
+                        id,
+                        user_id,
+                        image_url,
+                        created_at
+                    `)
+                    .single();
 
             if (insertError) throw insertError;
 
-            // Use the first uploaded gallery photo as the main profile picture.
-            const { data: profile, error: profileError } = await supabaseAdmin
-                .from('profiles')
-                .select('profile_picture')
-                .eq('id', userId)
-                .single();
+            photoCreated = true;
 
-            if (profileError) throw profileError;
-
-            if (!profile.profile_picture) {
-                const { error: updateError } = await supabaseAdmin
+            // Set the first photo as primary without overwriting
+            // another request that has already selected a photo.
+            const { error: primaryError } =
+                await supabaseAdmin
                     .from('profiles')
                     .update({
                         profile_picture: imageUrl,
                         updated_at: new Date().toISOString()
                     })
-                    .eq('id', userId);
+                    .eq('id', userId)
+                    .is('profile_picture', null);
 
-                if (updateError) throw updateError;
+            if (primaryError) {
+                console.error(
+                    'Automatic primary photo error:',
+                    primaryError.message
+                );
             }
 
             return res.status(201).json({
@@ -1223,13 +1556,25 @@ app.post(
             });
 
         } catch (error) {
-            console.error('Profile photo upload error:', error.message);
+            console.error(
+                'Profile photo upload error:',
+                error.message
+            );
 
-            if (uploadedPath) {
-                await supabaseAdmin.storage
-                    .from('profile-photos')
-                    .remove([uploadedPath])
-                    .catch(() => {});
+            // Only remove the uploaded file if no gallery
+            // database record was successfully created.
+            if (uploadedPath && !photoCreated) {
+                const { error: cleanupError } =
+                    await supabaseAdmin.storage
+                        .from('profile-photos')
+                        .remove([uploadedPath]);
+
+                if (cleanupError) {
+                    console.error(
+                        'Photo upload cleanup error:',
+                        cleanupError.message
+                    );
+                }
             }
 
             return res.status(500).json({
@@ -1240,209 +1585,313 @@ app.post(
     }
 );
 
+// Get a member's gallery.
+app.get(
+    '/api/profile/photos/:userId',
+    requireAuth,
 
-// Get a member's profile photo gallery
-app.get('/api/profile/photos/:userId', requireAuth, async (req, res) => {
-    try {
-        const { userId } = req.params;
+    async (req, res) => {
+        try {
+            const userId =
+                String(req.params.userId || '').trim();
 
-        const { data: profile, error: profileError } = await supabaseAdmin
-            .from('profiles')
-            .select('id, account_status')
-            .eq('id', userId)
-            .maybeSingle();
+            if (!UUID_RE.test(userId)) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Invalid member ID.'
+                });
+            }
 
-        if (profileError) throw profileError;
+            if (
+                userId !== req.user.id &&
+                await isBlockedBetween(req.user.id, userId)
+            ) {
+                return res.status(404).json({
+                    success: false,
+                    message: 'Member profile not found.'
+                });
+            }
 
-        if (
-            !profile ||
-            (profile.account_status !== 'Active' && userId !== req.user.id)
-        ) {
-            return res.status(404).json({
+            const { data: profile, error: profileError } =
+                await supabaseAdmin
+                    .from('profiles')
+                    .select('id, account_status')
+                    .eq('id', userId)
+                    .maybeSingle();
+
+            if (profileError) throw profileError;
+
+            if (
+                !profile ||
+                (
+                    profile.account_status !== 'Active' &&
+                    userId !== req.user.id
+                )
+            ) {
+                return res.status(404).json({
+                    success: false,
+                    message: 'Member profile not found.'
+                });
+            }
+
+            const { data: photos, error } =
+                await supabaseAdmin
+                    .from('profile_photos')
+                    .select(`
+                        id,
+                        user_id,
+                        image_url,
+                        created_at
+                    `)
+                    .eq('user_id', userId)
+                    .order(
+                        'created_at',
+                        { ascending: false }
+                    );
+
+            if (error) throw error;
+
+            return res.json({
+                success: true,
+                photos: photos || []
+            });
+
+        } catch (error) {
+            console.error(
+                'Load profile photos error:',
+                error.message
+            );
+
+            return res.status(500).json({
                 success: false,
-                message: 'Member profile not found.'
+                message: 'Unable to load profile photos.'
             });
         }
-
-        const { data: photos, error } = await supabaseAdmin
-            .from('profile_photos')
-            .select('id, user_id, image_url, created_at')
-            .eq('user_id', userId)
-            .order('created_at', { ascending: false });
-
-        if (error) throw error;
-
-        return res.json({
-            success: true,
-            photos: photos || []
-        });
-
-    } catch (error) {
-        console.error('Load profile photos error:', error.message);
-
-        return res.status(500).json({
-            success: false,
-            message: 'Unable to load profile photos.'
-        });
     }
-});
+);
 
+// Delete a photo belonging to the authenticated member.
+app.delete(
+    '/api/profile/photos/:photoId',
+    requireAuth,
 
-// Delete a photo belonging to the authenticated member
-app.delete('/api/profile/photos/:photoId', requireAuth, async (req, res) => {
-    try {
-        const { photoId } = req.params;
-        const userId = req.user.id;
+    async (req, res) => {
+        try {
+            const photoId =
+                String(req.params.photoId || '').trim();
 
-        const { data: photo, error: photoError } = await supabaseAdmin
-            .from('profile_photos')
-            .select('id, user_id, storage_path, image_url')
-            .eq('id', photoId)
-            .eq('user_id', userId)
-            .maybeSingle();
+            const userId = req.user.id;
 
-        if (photoError) throw photoError;
+            if (!UUID_RE.test(photoId)) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Invalid photo ID.'
+                });
+            }
 
-        if (!photo) {
-            return res.status(404).json({
+            const { data: photo, error: photoError } =
+                await supabaseAdmin
+                    .from('profile_photos')
+                    .select(`
+                        id,
+                        user_id,
+                        storage_path,
+                        image_url
+                    `)
+                    .eq('id', photoId)
+                    .eq('user_id', userId)
+                    .maybeSingle();
+
+            if (photoError) throw photoError;
+
+            if (!photo) {
+                return res.status(404).json({
+                    success: false,
+                    message: 'Photo not found.'
+                });
+            }
+
+            // Clear this photo as primary only if it is
+            // still the currently selected primary photo.
+            const { data: clearedProfile, error: clearError } =
+                await supabaseAdmin
+                    .from('profiles')
+                    .update({
+                        profile_picture: null,
+                        updated_at: new Date().toISOString()
+                    })
+                    .eq('id', userId)
+                    .eq('profile_picture', photo.image_url)
+                    .select('id')
+                    .maybeSingle();
+
+            if (clearError) throw clearError;
+
+            const { error: deleteError } =
+                await supabaseAdmin
+                    .from('profile_photos')
+                    .delete()
+                    .eq('id', photoId)
+                    .eq('user_id', userId);
+
+            if (deleteError) throw deleteError;
+
+            // Restore a remaining gallery photo only if
+            // no other request has selected a primary photo.
+            if (clearedProfile) {
+                const {
+                    data: remainingPhotos,
+                    error: remainingError
+                } = await supabaseAdmin
+                    .from('profile_photos')
+                    .select('image_url')
+                    .eq('user_id', userId)
+                    .order(
+                        'created_at',
+                        { ascending: false }
+                    )
+                    .limit(1);
+
+                if (remainingError) {
+                    console.error(
+                        'Remaining photo lookup error:',
+                        remainingError.message
+                    );
+                } else if (remainingPhotos?.length) {
+                    const { error: updateError } =
+                        await supabaseAdmin
+                            .from('profiles')
+                            .update({
+                                profile_picture:
+                                    remainingPhotos[0].image_url,
+
+                                updated_at:
+                                    new Date().toISOString()
+                            })
+                            .eq('id', userId)
+                            .is('profile_picture', null);
+
+                    if (updateError) {
+                        console.error(
+                            'Replacement primary photo error:',
+                            updateError.message
+                        );
+                    }
+                }
+            }
+
+            const { error: storageError } =
+                await supabaseAdmin.storage
+                    .from('profile-photos')
+                    .remove([photo.storage_path]);
+
+            if (storageError) {
+                console.error(
+                    'Deleted photo storage cleanup error:',
+                    storageError.message
+                );
+            }
+
+            return res.json({
+                success: true,
+                message: 'Photo deleted successfully.'
+            });
+
+        } catch (error) {
+            console.error(
+                'Delete profile photo error:',
+                error.message
+            );
+
+            return res.status(500).json({
                 success: false,
-                message: 'Photo not found.'
+                message: 'Unable to delete this photo.'
             });
         }
+    }
+);
 
-        const { data: profile, error: profileError } = await supabaseAdmin
-            .from('profiles')
-            .select('profile_picture')
-            .eq('id', userId)
-            .single();
+// Set a gallery photo as the main profile picture.
+app.put(
+    '/api/profile/photos/:photoId/primary',
+    requireAuth,
 
-        if (profileError) throw profileError;
+    async (req, res) => {
+        try {
+            const photoId =
+                String(req.params.photoId || '').trim();
 
-        const { error: deleteError } = await supabaseAdmin
-            .from('profile_photos')
-            .delete()
-            .eq('id', photoId)
-            .eq('user_id', userId);
+            const userId = req.user.id;
 
-        if (deleteError) throw deleteError;
+            if (!UUID_RE.test(photoId)) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Invalid photo ID.'
+                });
+            }
 
-        // If this was the main photo, choose another gallery photo.
-        if (profile.profile_picture === photo.image_url) {
-            const { data: remainingPhotos, error: remainingError } = await supabaseAdmin
-                .from('profile_photos')
-                .select('image_url')
-                .eq('user_id', userId)
-                .order('created_at', { ascending: false })
-                .limit(1);
+            const { data: photo, error: photoError } =
+                await supabaseAdmin
+                    .from('profile_photos')
+                    .select('id, image_url')
+                    .eq('id', photoId)
+                    .eq('user_id', userId)
+                    .maybeSingle();
 
-            if (remainingError) throw remainingError;
+            if (photoError) throw photoError;
 
-            const nextPhoto = remainingPhotos?.[0]?.image_url || null;
+            if (!photo) {
+                return res.status(404).json({
+                    success: false,
+                    message: 'Photo not found in your gallery.'
+                });
+            }
 
-            const { error: updateError } = await supabaseAdmin
-                .from('profiles')
-                .update({
-                    profile_picture: nextPhoto,
-                    updated_at: new Date().toISOString()
-                })
-                .eq('id', userId);
+            const { error: updateError } =
+                await supabaseAdmin
+                    .from('profiles')
+                    .update({
+                        profile_picture: photo.image_url,
+                        updated_at: new Date().toISOString()
+                    })
+                    .eq('id', userId);
 
             if (updateError) throw updateError;
-        }
 
-        const { error: storageError } = await supabaseAdmin.storage
-            .from('profile-photos')
-            .remove([photo.storage_path]);
+            return res.json({
+                success: true,
+                message: 'Main profile photo updated.',
+                profilePicture: photo.image_url
+            });
 
-        if (storageError) {
-            console.error('Deleted photo storage cleanup error:', storageError.message);
-        }
+        } catch (error) {
+            console.error(
+                'Set primary profile photo error:',
+                error.message
+            );
 
-        return res.json({
-            success: true,
-            message: 'Photo deleted successfully.'
-        });
-
-    } catch (error) {
-        console.error('Delete profile photo error:', error.message);
-
-        return res.status(500).json({
-            success: false,
-            message: 'Unable to delete this photo.'
-        });
-    }
-});
-
-
-// Set one of the member's gallery photos as their main profile picture
-app.put('/api/profile/photos/:photoId/primary', requireAuth, async (req, res) => {
-    try {
-        const { photoId } = req.params;
-        const userId = req.user.id;
-
-        const { data: photo, error: photoError } = await supabaseAdmin
-            .from('profile_photos')
-            .select('id, image_url')
-            .eq('id', photoId)
-            .eq('user_id', userId)
-            .maybeSingle();
-
-        if (photoError) throw photoError;
-
-        if (!photo) {
-            return res.status(404).json({
+            return res.status(500).json({
                 success: false,
-                message: 'Photo not found in your gallery.'
+                message: 'Unable to update your main photo.'
             });
         }
-
-        const { error: updateError } = await supabaseAdmin
-            .from('profiles')
-            .update({
-                profile_picture: photo.image_url,
-                updated_at: new Date().toISOString()
-            })
-            .eq('id', userId);
-
-        if (updateError) throw updateError;
-
-        return res.json({
-            success: true,
-            message: 'Main profile photo updated.',
-            profilePicture: photo.image_url
-        });
-
-    } catch (error) {
-        console.error('Set primary profile photo error:', error.message);
-
-        return res.status(500).json({
-            success: false,
-            message: 'Unable to update your main photo.'
-        });
     }
-});
+);
+
+// ==================== DISCOVER MEMBERS ====================
 
 app.get('/api/discover', requireAuth, async (req, res) => {
     try {
-        // =========================================
-        // 1. GET THE CURRENT MEMBER'S PROFILE
-        // =========================================
+        // 1. Load the current member's preferences.
 
         const { data: currentProfile, error: profileError } =
             await req.supabase
                 .from('profiles')
-                .select('gender')
+                .select('gender, looking_for')
                 .eq('id', req.user.id)
                 .maybeSingle();
 
-        if (profileError) {
-            console.error('Discover current profile error:', profileError.message);
-
-            return res.status(500).json({
-                success: false,
-                message: 'Could not identify your profile.'
-            });
-        }
+        if (profileError) throw profileError;
 
         if (!currentProfile) {
             return res.status(404).json({
@@ -1451,15 +1900,15 @@ app.get('/api/discover', requireAuth, async (req, res) => {
             });
         }
 
-        // =========================================
-        // 2. READ FILTERS FROM THE FRONTEND
-        // =========================================
+        // 2. Validate frontend filters.
 
-        const requestedGender = String(req.query.gender || '')
-            .trim()
-            .toLowerCase();
+        const requestedGender =
+            String(req.query.gender || '')
+                .trim()
+                .toLowerCase();
 
-        const country = String(req.query.country || '').trim();
+        const country =
+            String(req.query.country || '').trim();
 
         const minAgeValue = req.query.minAge;
         const maxAgeValue = req.query.maxAge;
@@ -1467,10 +1916,17 @@ app.get('/api/discover', requireAuth, async (req, res) => {
         let minAge = null;
         let maxAge = null;
 
-        if (minAgeValue !== undefined && minAgeValue !== '') {
+        if (
+            minAgeValue !== undefined &&
+            minAgeValue !== ''
+        ) {
             minAge = Number(minAgeValue);
 
-            if (!Number.isInteger(minAge) || minAge < 18 || minAge > 120) {
+            if (
+                !Number.isInteger(minAge) ||
+                minAge < 18 ||
+                minAge > 120
+            ) {
                 return res.status(400).json({
                     success: false,
                     message: 'Minimum age must be between 18 and 120.'
@@ -1478,10 +1934,17 @@ app.get('/api/discover', requireAuth, async (req, res) => {
             }
         }
 
-        if (maxAgeValue !== undefined && maxAgeValue !== '') {
+        if (
+            maxAgeValue !== undefined &&
+            maxAgeValue !== ''
+        ) {
             maxAge = Number(maxAgeValue);
 
-            if (!Number.isInteger(maxAge) || maxAge < 18 || maxAge > 120) {
+            if (
+                !Number.isInteger(maxAge) ||
+                maxAge < 18 ||
+                maxAge > 120
+            ) {
                 return res.status(400).json({
                     success: false,
                     message: 'Maximum age must be between 18 and 120.'
@@ -1489,47 +1952,109 @@ app.get('/api/discover', requireAuth, async (req, res) => {
             }
         }
 
-        if (minAge !== null && maxAge !== null && minAge > maxAge) {
+        if (
+            minAge !== null &&
+            maxAge !== null &&
+            minAge > maxAge
+        ) {
             return res.status(400).json({
                 success: false,
                 message: 'Minimum age cannot be greater than maximum age.'
             });
         }
 
-        // =========================================
-        // 3. DETERMINE DEFAULT DISCOVER GENDER
-        // =========================================
+        if (country.length > 100) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid country filter.'
+            });
+        }
+
+        // 3. Determine the preferred gender.
 
         let targetGender = null;
 
         if (requestedGender) {
-            if (['men', 'male', 'man'].includes(requestedGender)) {
+            if (
+                ['men', 'male', 'man']
+                    .includes(requestedGender)
+            ) {
                 targetGender = 'Male';
-            } else if (['women', 'female', 'woman'].includes(requestedGender)) {
+
+            } else if (
+                ['women', 'female', 'woman']
+                    .includes(requestedGender)
+            ) {
                 targetGender = 'Female';
-            } else if (['everyone', 'all'].includes(requestedGender)) {
-                targetGender = null;
-            } else {
+
+            } else if (
+                !['everyone', 'all']
+                    .includes(requestedGender)
+            ) {
                 return res.status(400).json({
                     success: false,
                     message: 'Invalid gender filter.'
                 });
             }
-        } else {
-            const memberGender = String(currentProfile.gender || '')
-                .trim()
-                .toLowerCase();
 
-            if (['male', 'man'].includes(memberGender)) {
-                targetGender = 'Female';
-            } else if (['female', 'woman'].includes(memberGender)) {
+        } else {
+            const preference =
+                String(currentProfile.looking_for || '')
+                    .trim()
+                    .toLowerCase();
+
+            if (['man', 'man to man'].includes(preference)) {
                 targetGender = 'Male';
+
+            } else if (
+                ['woman', 'woman to woman']
+                    .includes(preference)
+            ) {
+                targetGender = 'Female';
+
+            } else {
+                // Compatibility fallback for existing profiles.
+                const memberGender =
+                    String(currentProfile.gender || '')
+                        .trim()
+                        .toLowerCase();
+
+                if (['male', 'man'].includes(memberGender)) {
+                    targetGender = 'Female';
+
+                } else if (
+                    ['female', 'woman']
+                        .includes(memberGender)
+                ) {
+                    targetGender = 'Male';
+                }
             }
         }
 
-        // =========================================
-        // 4. BUILD THE DISCOVER QUERY
-        // =========================================
+        // 4. Exclude members blocked in either direction.
+
+        const { data: blocks, error: blocksError } =
+            await supabaseAdmin
+                .from('blocks')
+                .select('blocker_id, blocked_id')
+                .or(
+                    `blocker_id.eq.${req.user.id},` +
+                    `blocked_id.eq.${req.user.id}`
+                );
+
+        if (blocksError) throw blocksError;
+
+        const blockedIds = new Set();
+
+        for (const block of blocks || []) {
+            if (block.blocker_id === req.user.id) {
+                blockedIds.add(block.blocked_id);
+            } else {
+                blockedIds.add(block.blocker_id);
+            }
+        }
+
+        // 5. Build the discover query.
 
         let query = req.supabase
             .from('profiles')
@@ -1552,68 +2077,62 @@ app.get('/api/discover', requireAuth, async (req, res) => {
             .eq('account_status', 'Active')
             .neq('id', req.user.id);
 
-        // Gender filter
+        if (blockedIds.size > 0) {
+            query = query.not(
+                'id',
+                'in',
+                `(${Array.from(blockedIds).join(',')})`
+            );
+        }
+
         if (targetGender) {
             query = query.eq('gender', targetGender);
         }
 
-        // Country filter
         if (country) {
-            if (country.length > 100) {
-                return res.status(400).json({
-                    success: false,
-                    message: 'Invalid country filter.'
-                });
-            }
-
             query = query.eq('country', country);
         }
 
-        // Minimum age
         if (minAge !== null) {
             query = query.gte('age', minAge);
         }
 
-        // Maximum age
         if (maxAge !== null) {
             query = query.lte('age', maxAge);
         }
 
-        // Fetch profiles
         const { data: profiles, error } = await query
             .order('created_at', { ascending: false })
             .limit(60);
 
-        if (error) {
-            console.error('Discover profiles error:', error.message);
+        if (error) throw error;
 
-            return res.status(500).json({
-                success: false,
-                message: 'Could not load member profiles.'
-            });
-        }
+        // 6. Load gallery photos in one database query.
 
-        // =========================================
-        // 5. LOAD MEMBER GALLERY PHOTOS
-        // =========================================
+        const userIds =
+            (profiles || []).map(profile => profile.id);
 
-        const userIds = (profiles || []).map(profile => profile.id);
-
-        const photosByUser = {};
+        const photosByUser = Object.create(null);
 
         if (userIds.length > 0) {
-            const { data: photos, error: photosError } = await supabaseAdmin
-                .from('profile_photos')
-                .select('id, user_id, image_url, created_at')
-                .in('user_id', userIds)
-                .order('created_at', { ascending: false });
+            const { data: photos, error: photosError } =
+                await supabaseAdmin
+                    .from('profile_photos')
+                    .select(`
+                        id,
+                        user_id,
+                        image_url,
+                        created_at
+                    `)
+                    .in('user_id', userIds)
+                    .order(
+                        'created_at',
+                        { ascending: false }
+                    );
 
-            if (photosError) {
-                console.error('Discover gallery error:', photosError.message);
-                throw photosError;
-            }
+            if (photosError) throw photosError;
 
-            (photos || []).forEach(photo => {
+            for (const photo of photos || []) {
                 if (!photosByUser[photo.user_id]) {
                     photosByUser[photo.user_id] = [];
                 }
@@ -1623,21 +2142,19 @@ app.get('/api/discover', requireAuth, async (req, res) => {
                     image_url: photo.image_url,
                     created_at: photo.created_at
                 });
-            });
+            }
         }
 
-        // =========================================
-        // 6. PREPARE FINAL RESULTS
-        // =========================================
-
-        const usersWithPhotos = (profiles || []).map(profile => ({
-            ...profile,
-            photos: photosByUser[profile.id] || []
-        }));
+        const usersWithPhotos =
+            (profiles || []).map(profile => ({
+                ...profile,
+                photos: photosByUser[profile.id] || []
+            }));
 
         return res.json({
             success: true,
             users: usersWithPhotos,
+
             filters: {
                 gender: targetGender || 'Everyone',
                 country: country || null,
@@ -1658,120 +2175,192 @@ app.get('/api/discover', requireAuth, async (req, res) => {
 
 // ==================== MATCH REQUESTS ====================
 
-app.get('/api/my-matches/:userId', requireAuth, async (req, res) => {
-    try {
-        const userId = req.user.id;
+// Load the authenticated member's match requests.
+app.get(
+    '/api/my-matches/:userId',
+    requireAuth,
 
-        if (req.params.userId !== userId) {
-            return res.status(403).json({
+    async (req, res) => {
+        try {
+            const userId = req.user.id;
+
+            if (req.params.userId !== userId) {
+                return res.status(403).json({
+                    success: false,
+                    message: 'You cannot access another member’s matches.'
+                });
+            }
+
+            const { data: requests, error: requestsError } =
+                await req.supabase
+                    .from('match_requests')
+                    .select(`
+                        id,
+                        sender_id,
+                        receiver_id,
+                        status,
+                        created_at,
+                        updated_at
+                    `)
+                    .or(
+                        `sender_id.eq.${userId},` +
+                        `receiver_id.eq.${userId}`
+                    )
+                    .order(
+                        'created_at',
+                        { ascending: false }
+                    );
+
+            if (requestsError) throw requestsError;
+
+            if (!requests?.length) {
+                return res.json([]);
+            }
+
+            const profileIds = [
+                ...new Set(
+                    requests.flatMap(request => [
+                        request.sender_id,
+                        request.receiver_id
+                    ])
+                )
+            ];
+
+            const { data: profiles, error: profilesError } =
+                await req.supabase
+                    .from('profiles')
+                    .select(`
+                        id,
+                        full_name,
+                        age,
+                        country,
+                        occupation,
+                        interests,
+                        profile_picture,
+                        membership
+                    `)
+                    .in('id', profileIds);
+
+            if (profilesError) throw profilesError;
+
+            const profileMap = new Map(
+                (profiles || []).map(profile => [
+                    profile.id,
+                    {
+                        _id: profile.id,
+
+                        fullName:
+                            profile.full_name || 'Member',
+
+                        age: profile.age,
+                        country: profile.country,
+                        occupation: profile.occupation,
+                        interests: profile.interests,
+
+                        hobbies: profile.interests,
+                        interest: profile.interests,
+
+                        profilePicture:
+                            profile.profile_picture,
+
+                        membership:
+                            profile.membership || 'Free'
+                    }
+                ])
+            );
+
+            const statusPriority = {
+                accepted: 3,
+                approved: 3,
+                pending: 2,
+                rejected: 1,
+                declined: 1
+            };
+
+            const uniqueRequests = new Map();
+
+            for (const request of requests) {
+                const otherMemberId =
+                    request.sender_id === userId
+                        ? request.receiver_id
+                        : request.sender_id;
+
+                if (!otherMemberId) continue;
+
+                const existing =
+                    uniqueRequests.get(otherMemberId);
+
+                const currentPriority =
+                    statusPriority[
+                        String(request.status || '')
+                            .toLowerCase()
+                    ] || 0;
+
+                const existingPriority = existing
+                    ? statusPriority[
+                        String(existing.status || '')
+                            .toLowerCase()
+                    ] || 0
+                    : -1;
+
+                if (
+                    !existing ||
+                    currentPriority > existingPriority
+                ) {
+                    uniqueRequests.set(
+                        otherMemberId,
+                        request
+                    );
+                }
+            }
+
+            const result =
+                Array.from(uniqueRequests.values())
+                    .map(request => ({
+                        _id: request.id,
+                        id: request.id,
+
+                        sender_id: request.sender_id,
+                        receiver_id: request.receiver_id,
+
+                        sender:
+                            profileMap.get(
+                                request.sender_id
+                            ) || null,
+
+                        receiver:
+                            profileMap.get(
+                                request.receiver_id
+                            ) || null,
+
+                        status: request.status,
+                        createdAt: request.created_at,
+                        updatedAt: request.updated_at
+                    }));
+
+            return res.json(result);
+
+        } catch (error) {
+            console.error(
+                'Load matches error:',
+                error.message
+            );
+
+            return res.status(500).json({
                 success: false,
-                message: 'You cannot access another member matches.'
+                message: 'Unable to load matches.'
             });
         }
-
-        const { data: requests, error: requestsError } = await req.supabase
-            .from('match_requests')
-            .select('id, sender_id, receiver_id, status, created_at, updated_at')
-            .or(`sender_id.eq.${userId},receiver_id.eq.${userId}`)
-            .order('created_at', { ascending: false });
-
-        if (requestsError) throw requestsError;
-
-        if (!requests || requests.length === 0) {
-            return res.json([]);
-        }
-
-        const profileIds = [...new Set(
-            requests.flatMap(request => [
-                request.sender_id,
-                request.receiver_id
-            ])
-        )];
-
-        const { data: profiles, error: profilesError } = await req.supabase
-            .from('profiles')
-            .select('id, full_name, age, country, occupation, interests, profile_picture, membership')
-            .in('id', profileIds);
-
-        if (profilesError) throw profilesError;
-
-        const profileMap = new Map(
-            (profiles || []).map(profile => [profile.id, {
-                _id: profile.id,
-                fullName: profile.full_name || 'Member',
-                age: profile.age,
-                country: profile.country,
-                occupation: profile.occupation,
-                interests: profile.interests,
-                hobbies: profile.interests,
-                interest: profile.interests,
-                profilePicture: profile.profile_picture,
-                membership: profile.membership || 'Free'
-            }])
-        );
-
-        // Keep only one request per connected member.
-        // Accepted takes priority over pending, and pending over rejected.
-        const statusPriority = {
-            accepted: 3,
-            approved: 3,
-            pending: 2,
-            rejected: 1,
-            declined: 1
-        };
-
-        const uniqueRequests = new Map();
-
-        for (const request of requests) {
-            const otherMemberId =
-                request.sender_id === userId
-                    ? request.receiver_id
-                    : request.sender_id;
-
-            if (!otherMemberId) continue;
-
-            const existing = uniqueRequests.get(otherMemberId);
-
-            const currentPriority =
-                statusPriority[String(request.status || '').toLowerCase()] || 0;
-
-            const existingPriority = existing
-                ? statusPriority[String(existing.status || '').toLowerCase()] || 0
-                : -1;
-
-            if (!existing || currentPriority > existingPriority) {
-                uniqueRequests.set(otherMemberId, request);
-            }
-        }
-
-        const result = Array.from(uniqueRequests.values()).map(request => ({
-            _id: request.id,
-            id: request.id,
-            sender_id: request.sender_id,
-            receiver_id: request.receiver_id,
-            sender: profileMap.get(request.sender_id) || null,
-            receiver: profileMap.get(request.receiver_id) || null,
-            status: request.status,
-            createdAt: request.created_at,
-            updatedAt: request.updated_at
-        }));
-
-        return res.json(result);
-
-    } catch (error) {
-        console.error('Load matches error:', error.message);
-
-        return res.status(500).json({
-            success: false,
-            message: 'Unable to load matches.'
-        });
     }
-});
+);
 
+// Send a match request.
 app.post('/api/match-request', requireAuth, async (req, res) => {
     try {
         const receiverId = String(
-            req.body.receiverId || req.body.receiver_id || ''
+            req.body?.receiverId ||
+            req.body?.receiver_id ||
+            ''
         ).trim();
 
         if (!UUID_RE.test(receiverId)) {
@@ -1790,32 +2379,76 @@ app.post('/api/match-request', requireAuth, async (req, res) => {
             });
         }
 
-        const { data: existing, error: lookupError } = await req.supabase
-            .from('match_requests')
-            .select('id')
-            .eq('sender_id', senderId)
-            .eq('receiver_id', receiverId)
-            .eq('status', 'pending')
-            .limit(1);
-
-        if (lookupError) throw lookupError;
-
-        if (existing && existing.length > 0) {
-            return res.status(409).json({
+        // Never allow match requests between blocked members.
+        if (await isBlockedBetween(senderId, receiverId)) {
+            return res.status(403).json({
                 success: false,
-                message: 'You have already sent a pending request.'
+                message: 'You cannot send a request to this member.'
             });
         }
 
-        const { data: request, error } = await req.supabase
-            .from('match_requests')
-            .insert({
-                sender_id: senderId,
-                receiver_id: receiverId,
-                status: 'pending'
-            })
-            .select('id, sender_id, receiver_id, status, created_at')
-            .single();
+        // Check that the recipient is an active member.
+        const { data: receiver, error: receiverError } =
+            await supabaseAdmin
+                .from('profiles')
+                .select('id, account_status')
+                .eq('id', receiverId)
+                .maybeSingle();
+
+        if (receiverError) throw receiverError;
+
+        if (
+            !receiver ||
+            receiver.account_status !== 'Active'
+        ) {
+            return res.status(404).json({
+                success: false,
+                message: 'Member not found.'
+            });
+        }
+
+        // Check both directions to prevent duplicate
+        // pending or already accepted requests.
+        const { data: existingRequests, error: lookupError } =
+            await req.supabase
+                .from('match_requests')
+                .select('id, sender_id, receiver_id, status')
+                .or(
+                    `and(sender_id.eq.${senderId},receiver_id.eq.${receiverId}),` +
+                    `and(sender_id.eq.${receiverId},receiver_id.eq.${senderId})`
+                )
+                .in('status', [
+                    'pending',
+                    'accepted',
+                    'approved'
+                ])
+                .limit(1);
+
+        if (lookupError) throw lookupError;
+
+        if (existingRequests?.length) {
+            return res.status(409).json({
+                success: false,
+                message: 'A pending or accepted request already exists with this member.'
+            });
+        }
+
+        const { data: request, error } =
+            await req.supabase
+                .from('match_requests')
+                .insert({
+                    sender_id: senderId,
+                    receiver_id: receiverId,
+                    status: 'pending'
+                })
+                .select(`
+                    id,
+                    sender_id,
+                    receiver_id,
+                    status,
+                    created_at
+                `)
+                .single();
 
         if (error) {
             if (error.code === '23505') {
@@ -1835,19 +2468,22 @@ app.post('/api/match-request', requireAuth, async (req, res) => {
             throw error;
         }
 
-        // Create a notification for the receiving member.
-        // Notification failure must not undo a successfully created request.
-        const { error: notificationError } = await supabaseAdmin
-            .from('notifications')
-            .insert({
-                user_id: receiverId,
-                sender_id: senderId,
-                target_id: request.id,
-                title: 'New Match Request',
-                message: 'Someone sent you a match request. Open My Matches to respond.',
-                type: 'request',
-                is_read: false
-            });
+        // Notification failure must not undo the match request.
+        const { error: notificationError } =
+            await supabaseAdmin
+                .from('notifications')
+                .insert({
+                    user_id: receiverId,
+                    sender_id: senderId,
+                    target_id: request.id,
+                    title: 'New Match Request',
+
+                    message:
+                        'Someone sent you a match request. Open My Matches to respond.',
+
+                    type: 'request',
+                    is_read: false
+                });
 
         if (notificationError) {
             console.error(
@@ -1863,7 +2499,10 @@ app.post('/api/match-request', requireAuth, async (req, res) => {
         });
 
     } catch (error) {
-        console.error('Match request error:', error);
+        console.error(
+            'Match request error:',
+            error.message
+        );
 
         return res.status(500).json({
             success: false,
@@ -1871,7 +2510,6 @@ app.post('/api/match-request', requireAuth, async (req, res) => {
         });
     }
 });
-
 
 app.patch('/api/match-request/:id/respond', requireAuth, async (req, res) => {
     try {
@@ -1908,22 +2546,25 @@ app.patch('/api/match-request/:id/respond', requireAuth, async (req, res) => {
         );
 
         if (error) {
-            console.error('Match request response error:', error);
+            console.error('Match request response error:', error.message);
 
             return res.status(400).json({
                 success: false,
-                message: error.message || 'Unable to process this match request.'
+                message: 'Unable to process this match request.'
             });
         }
 
-        return res.json(data || {
-            success: true,
-            request_id: requestId,
-            status: decision
-        });
+        if (!data?.success) {
+            return res.status(400).json({
+                success: false,
+                message: data?.message || 'Match request could not be processed.'
+            });
+        }
+
+        return res.status(200).json(data);
 
     } catch (error) {
-        console.error('Match request response failed:', error);
+        console.error('Match request response failed:', error.message);
 
         return res.status(500).json({
             success: false,
@@ -1937,29 +2578,42 @@ app.patch('/api/match-request/:id/respond', requireAuth, async (req, res) => {
 
 const PAYSTACK_CALLBACK_URL =
     process.env.PAYSTACK_CALLBACK_URL ||
-    'http://127.0.0.1:5500/payment-callback.html';
+    `${process.env.FRONTEND_URL}/payment-callback.html`;
+
+const VIP_AMOUNT_USD = 15;
+const VIP_CURRENCY = 'USD';
+const PAYSTACK_API = 'https://api.paystack.co';
+
+function isValidPaymentReference(reference) {
+    return /^gc_vip_[0-9a-f-]+_[0-9a-f-]+$/i.test(reference);
+}
 
 async function verifyPaystackTransaction(reference) {
-    const verifyResponse = await fetch(
-        `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
+    if (!isValidPaymentReference(reference)) {
+        throw new Error('Invalid payment reference.');
+    }
+
+    const response = await fetch(
+        `${PAYSTACK_API}/transaction/verify/${encodeURIComponent(reference)}`,
         {
             method: 'GET',
             headers: {
                 Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`,
                 'Content-Type': 'application/json'
-            }
+            },
+            signal: AbortSignal.timeout(15000)
         }
     );
 
-    const result = await verifyResponse.json();
+    const result = await response.json();
 
     if (
-        !verifyResponse.ok ||
+        !response.ok ||
         result.status !== true ||
         result.data?.status !== 'success' ||
         result.data?.reference !== reference ||
         Number(result.data?.amount) !== VIP_PRICE_USD_CENTS ||
-        result.data?.currency !== 'USD'
+        result.data?.currency !== VIP_CURRENCY
     ) {
         throw new Error('Paystack transaction verification failed.');
     }
@@ -1968,7 +2622,6 @@ async function verifyPaystackTransaction(reference) {
 }
 
 async function activateVerifiedVipPayment(reference, transaction) {
-    // The existing pending payment row is the source of truth.
     const { data: payment, error: paymentError } = await supabaseAdmin
         .from('payments')
         .select('id, user_id, subscription_id, amount, currency, status')
@@ -1983,20 +2636,27 @@ async function activateVerifiedVipPayment(reference, transaction) {
     }
 
     if (
-        Number(payment.amount) !== 15 ||
-        payment.currency !== 'USD'
+        Number(payment.amount) !== VIP_AMOUNT_USD ||
+        payment.currency !== VIP_CURRENCY
     ) {
-        throw new Error('Unexpected payment record amount or currency.');
+        throw new Error('Unexpected payment amount or currency.');
     }
 
-    // Call the atomic database function.
+    if (
+        transaction.reference !== reference ||
+        Number(transaction.amount) !== VIP_PRICE_USD_CENTS ||
+        transaction.currency !== VIP_CURRENCY ||
+        transaction.status !== 'success'
+    ) {
+        throw new Error('Payment transaction does not match the record.');
+    }
+
+    // Atomic activation prevents duplicate VIP subscriptions.
     const { data: activation, error: activationError } =
         await supabaseAdmin.rpc('activate_vip_payment', {
             p_reference: reference,
-            p_provider_transaction_id:
-                transaction.id != null ? String(transaction.id) : null,
-            p_verified_at:
-                transaction.paid_at || new Date().toISOString()
+            p_provider_transaction_id: String(transaction.id),
+            p_verified_at: transaction.paid_at || new Date().toISOString()
         });
 
     if (activationError) throw activationError;
@@ -2005,7 +2665,6 @@ async function activateVerifiedVipPayment(reference, transaction) {
         throw new Error('VIP activation was not confirmed.');
     }
 
-    // Refresh the authoritative membership status.
     const membership = await syncUserVipMembership(payment.user_id);
 
     return {
@@ -2023,7 +2682,7 @@ app.get('/api/vip/status', requireAuth, async (req, res) => {
     try {
         const status = await syncUserVipMembership(req.user.id);
 
-        return res.json({
+        return res.status(200).json({
             success: true,
             ...status,
             features: {
@@ -2031,8 +2690,9 @@ app.get('/api/vip/status', requireAuth, async (req, res) => {
                 canSeeLikes: status.isVip
             }
         });
-    } catch (err) {
-        console.error('VIP status error:', err.message);
+
+    } catch (error) {
+        console.error('VIP status error:', error.message);
 
         return res.status(500).json({
             success: false,
@@ -2054,25 +2714,40 @@ app.post('/api/vip/paystack/initialize', requireAuth, async (req, res) => {
             });
         }
 
+        if (!req.user.email) {
+            return res.status(400).json({
+                success: false,
+                message: 'Your account does not have a valid email address.'
+            });
+        }
+
+        const membership = await syncUserVipMembership(req.user.id);
+
+        if (membership.isVip) {
+            return res.status(409).json({
+                success: false,
+                message: 'You already have an active VIP membership.'
+            });
+        }
+
         const reference =
             `gc_vip_${req.user.id}_${crypto.randomUUID()}`;
 
-        // Create our pending payment record first.
         const { error: insertError } = await supabaseAdmin
             .from('payments')
             .insert({
                 user_id: req.user.id,
                 provider: 'paystack',
                 reference,
-                amount: 15.00,
-                currency: 'USD',
+                amount: VIP_AMOUNT_USD,
+                currency: VIP_CURRENCY,
                 status: 'pending'
             });
 
         if (insertError) throw insertError;
 
-        const paystackResponse = await fetch(
-            'https://api.paystack.co/transaction/initialize',
+        const response = await fetch(
+            `${PAYSTACK_API}/transaction/initialize`,
             {
                 method: 'POST',
                 headers: {
@@ -2082,21 +2757,24 @@ app.post('/api/vip/paystack/initialize', requireAuth, async (req, res) => {
                 body: JSON.stringify({
                     email: req.user.email,
                     amount: VIP_PRICE_USD_CENTS,
-                    currency: 'USD',
+                    currency: VIP_CURRENCY,
                     reference,
                     callback_url: PAYSTACK_CALLBACK_URL,
                     metadata: {
+                        user_id: req.user.id,
                         plan: 'vip_60_days'
                     }
-                })
+                }),
+                signal: AbortSignal.timeout(15000)
             }
         );
 
-        const payload = await paystackResponse.json();
+        const payload = await response.json();
 
         if (
-            !paystackResponse.ok ||
+            !response.ok ||
             payload.status !== true ||
+            payload.data?.reference !== reference ||
             !payload.data?.authorization_url
         ) {
             await supabaseAdmin
@@ -2105,21 +2783,21 @@ app.post('/api/vip/paystack/initialize', requireAuth, async (req, res) => {
                 .eq('reference', reference)
                 .eq('status', 'pending');
 
-            return res.status(400).json({
+            return res.status(502).json({
                 success: false,
-                message: payload.message || 'Paystack initialization failed.'
+                message: 'Paystack initialization failed. Please try again.'
             });
         }
 
-        return res.json({
+        return res.status(200).json({
             success: true,
             reference,
             authorizationUrl: payload.data.authorization_url,
             accessCode: payload.data.access_code
         });
 
-    } catch (err) {
-        console.error('Paystack initialization error:', err.message);
+    } catch (error) {
+        console.error('Paystack initialization error:', error.message);
 
         return res.status(500).json({
             success: false,
@@ -2143,7 +2821,7 @@ app.post('/api/vip/paystack/verify', requireAuth, async (req, res) => {
 
         const reference = String(req.body?.reference || '').trim();
 
-        if (!reference || reference.length > 150) {
+        if (!isValidPaymentReference(reference)) {
             return res.status(400).json({
                 success: false,
                 message: 'A valid payment reference is required.'
@@ -2171,15 +2849,16 @@ app.post('/api/vip/paystack/verify', requireAuth, async (req, res) => {
         if (payment.status === 'successful') {
             const status = await syncUserVipMembership(req.user.id);
 
-            return res.json({
+            return res.status(200).json({
                 success: true,
+                activated: true,
                 duplicate: true,
                 ...status
             });
         }
 
         if (payment.status !== 'pending') {
-            return res.status(400).json({
+            return res.status(409).json({
                 success: false,
                 message: 'This payment is no longer pending.'
             });
@@ -2196,15 +2875,15 @@ app.post('/api/vip/paystack/verify', requireAuth, async (req, res) => {
             throw new Error('Payment ownership verification failed.');
         }
 
-        return res.json({
+        return res.status(200).json({
             success: true,
             activated: true,
             duplicate: result.duplicate,
             ...result.membership
         });
 
-    } catch (err) {
-        console.error('VIP payment verification error:', err.message);
+    } catch (error) {
+        console.error('VIP payment verification error:', error.message);
 
         return res.status(400).json({
             success: false,
@@ -2221,7 +2900,12 @@ app.post('/api/webhooks/paystack', async (req, res) => {
     try {
         const signature = req.headers['x-paystack-signature'];
 
-        if (!PAYSTACK_SECRET_KEY || !signature || !req.rawBody) {
+        if (
+            !PAYSTACK_SECRET_KEY ||
+            typeof signature !== 'string' ||
+            !/^[a-f0-9]{128}$/i.test(signature) ||
+            !Buffer.isBuffer(req.rawBody)
+        ) {
             return res.status(401).json({
                 received: false,
                 message: 'Invalid webhook signature.'
@@ -2231,14 +2915,13 @@ app.post('/api/webhooks/paystack', async (req, res) => {
         const expected = crypto
             .createHmac('sha512', PAYSTACK_SECRET_KEY)
             .update(req.rawBody)
-            .digest('hex');
+            .digest();
 
-        const suppliedBuffer = Buffer.from(String(signature), 'utf8');
-        const expectedBuffer = Buffer.from(expected, 'utf8');
+        const supplied = Buffer.from(signature, 'hex');
 
         if (
-            suppliedBuffer.length !== expectedBuffer.length ||
-            !crypto.timingSafeEqual(suppliedBuffer, expectedBuffer)
+            supplied.length !== expected.length ||
+            !crypto.timingSafeEqual(supplied, expected)
         ) {
             return res.status(401).json({
                 received: false,
@@ -2257,14 +2940,13 @@ app.post('/api/webhooks/paystack', async (req, res) => {
 
         const reference = String(event.data.reference || '');
 
-        if (!reference) {
+        // Ignore payments unrelated to Global Love Connect VIP.
+        if (!isValidPaymentReference(reference)) {
             return res.status(200).json({ received: true });
         }
 
-        // Independently verify the transaction with Paystack.
         const transaction = await verifyPaystackTransaction(reference);
 
-        // The pending database record determines the member.
         await activateVerifiedVipPayment(reference, transaction);
 
         return res.status(200).json({
@@ -2272,8 +2954,8 @@ app.post('/api/webhooks/paystack', async (req, res) => {
             activated: true
         });
 
-    } catch (err) {
-        console.error('Paystack webhook error:', err.message);
+    } catch (error) {
+        console.error('Paystack webhook error:', error.message);
 
         return res.status(500).json({
             received: false,
@@ -2285,26 +2967,52 @@ app.post('/api/webhooks/paystack', async (req, res) => {
 
 // ==================== POSTS, STORIES, EVENTS, NOTIFICATIONS, LIKES ====================
 
+function getImageExtension(mimetype) {
+    const extensions = {
+        'image/jpeg': 'jpg',
+        'image/png': 'png',
+        'image/webp': 'webp',
+        'image/gif': 'gif'
+    };
+
+    return extensions[mimetype] || null;
+}
+
+async function removePostMedia(path) {
+    if (!path) return;
+
+    const { error } = await supabaseAdmin.storage
+        .from('post-media')
+        .remove([path]);
+
+    if (error) {
+        console.error('Post media cleanup error:', error.message);
+    }
+}
+
 app.post(
     '/api/posts/upload',
     requireAuth,
     (req, res, next) => {
-        uploadPostImage.single('image')(req, res, (error) => {
+        uploadPostImage.single('image')(req, res, error => {
             if (error) {
-                const status = error.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
-                return res.status(status).json({
+                return res.status(
+                    error.code === 'LIMIT_FILE_SIZE' ? 413 : 400
+                ).json({
                     success: false,
                     message: error.message || 'Invalid image upload.'
                 });
             }
+
             next();
         });
     },
     async (req, res) => {
         let uploadedPath = null;
+        let postSaved = false;
 
         try {
-            const text = String(req.body.text || '').trim();
+            const text = String(req.body?.text || '').trim();
 
             if (!text && !req.file) {
                 return res.status(400).json({
@@ -2323,14 +3031,7 @@ app.post(
             let imageUrl = null;
 
             if (req.file) {
-                const extensions = {
-                    'image/jpeg': 'jpg',
-                    'image/png': 'png',
-                    'image/webp': 'webp',
-                    'image/gif': 'gif'
-                };
-
-                const extension = extensions[req.file.mimetype];
+                const extension = getImageExtension(req.file.mimetype);
 
                 if (!extension) {
                     return res.status(400).json({
@@ -2339,27 +3040,28 @@ app.post(
                     });
                 }
 
-                uploadedPath = `${req.user.id}/${crypto.randomUUID()}.${extension}`;
+                const path =
+                    `${req.user.id}/${crypto.randomUUID()}.${extension}`;
 
-                const { error: uploadError } = await supabaseAdmin
-                    .storage
+                const { error: uploadError } = await supabaseAdmin.storage
                     .from('post-media')
-                    .upload(uploadedPath, req.file.buffer, {
+                    .upload(path, req.file.buffer, {
                         contentType: req.file.mimetype,
                         upsert: false
                     });
 
                 if (uploadError) throw uploadError;
 
-                const { data: publicData } = supabaseAdmin
-                    .storage
-                    .from('post-media')
-                    .getPublicUrl(uploadedPath);
+                uploadedPath = path;
 
-                imageUrl = publicData.publicUrl;
+                const { data } = supabaseAdmin.storage
+                    .from('post-media')
+                    .getPublicUrl(path);
+
+                imageUrl = data.publicUrl;
             }
 
-            const { data: post, error: postError } = await req.supabase
+            const { data: post, error } = await req.supabase
                 .from('posts')
                 .insert({
                     user_id: req.user.id,
@@ -2369,21 +3071,21 @@ app.post(
                 .select('id, user_id, text, image_url, created_at')
                 .single();
 
-            if (postError) throw postError;
+            if (error) throw error;
+
+            postSaved = true;
 
             return res.status(201).json({
                 success: true,
                 message: 'Your post has been shared.',
                 post
             });
+
         } catch (error) {
             console.error('Create post error:', error.message);
 
-            if (uploadedPath) {
-                await supabaseAdmin.storage
-                    .from('post-media')
-                    .remove([uploadedPath])
-                    .catch(() => {});
+            if (uploadedPath && !postSaved) {
+                await removePostMedia(uploadedPath);
             }
 
             return res.status(500).json({
@@ -2396,33 +3098,25 @@ app.post(
 
 app.get('/api/posts', requireAuth, async (req, res) => {
     try {
-        const { data: posts, error: postsError } = await req.supabase
+        const { data: posts, error } = await req.supabase
             .from('posts')
             .select('id, user_id, text, image_url, created_at')
             .order('created_at', { ascending: false })
             .limit(100);
 
-        if (postsError) throw postsError;
+        if (error) throw error;
 
-        const postRows = posts || [];
-
-        if (!postRows.length) {
-            return res.json([]);
+        if (!posts?.length) {
+            return res.status(200).json([]);
         }
 
-        const postIds = postRows.map(post => post.id);
-        const userIds = [...new Set(postRows.map(post => post.user_id))];
+        const postIds = posts.map(post => post.id);
+        const authorIds = [...new Set(posts.map(post => post.user_id))];
 
         const [
-            { data: profiles, error: profilesError },
             { data: likes, error: likesError },
             { data: comments, error: commentsError }
         ] = await Promise.all([
-            req.supabase
-                .from('profiles')
-                .select('id, full_name, profile_picture')
-                .in('id', userIds),
-
             req.supabase
                 .from('post_likes')
                 .select('post_id, user_id')
@@ -2435,35 +3129,52 @@ app.get('/api/posts', requireAuth, async (req, res) => {
                 .order('created_at', { ascending: true })
         ]);
 
-        if (profilesError) throw profilesError;
         if (likesError) throw likesError;
         if (commentsError) throw commentsError;
+
+        const profileIds = [...new Set([
+            ...authorIds,
+            ...(comments || []).map(comment => comment.user_id)
+        ])];
+
+        const { data: profiles, error: profilesError } = await req.supabase
+            .from('profiles')
+            .select('id, full_name, profile_picture')
+            .in('id', profileIds);
+
+        if (profilesError) throw profilesError;
 
         const profileMap = new Map(
             (profiles || []).map(profile => [profile.id, profile])
         );
 
-        const result = postRows.map(post => {
+        const likesByPost = new Map();
+        const commentsByPost = new Map();
+
+        for (const like of likes || []) {
+            const list = likesByPost.get(like.post_id) || [];
+            list.push({ userId: like.user_id });
+            likesByPost.set(like.post_id, list);
+        }
+
+        for (const comment of comments || []) {
+            const commenter = profileMap.get(comment.user_id) || {};
+            const list = commentsByPost.get(comment.post_id) || [];
+
+            list.push({
+                _id: comment.id,
+                text: comment.text,
+                userId: comment.user_id,
+                fullName: commenter.full_name || 'Member',
+                profilePicture: commenter.profile_picture || null,
+                createdAt: comment.created_at
+            });
+
+            commentsByPost.set(comment.post_id, list);
+        }
+
+        const result = posts.map(post => {
             const author = profileMap.get(post.user_id) || {};
-
-            const postLikes = (likes || [])
-                .filter(like => like.post_id === post.id)
-                .map(like => ({ userId: like.user_id }));
-
-            const postComments = (comments || [])
-                .filter(comment => comment.post_id === post.id)
-                .map(comment => {
-                    const commenter = profileMap.get(comment.user_id) || {};
-
-                    return {
-                        _id: comment.id,
-                        text: comment.text,
-                        userId: comment.user_id,
-                        fullName: commenter.full_name || 'Member',
-                        profilePicture: commenter.profile_picture || null,
-                        createdAt: comment.created_at
-                    };
-                });
 
             return {
                 _id: post.id,
@@ -2473,14 +3184,16 @@ app.get('/api/posts', requireAuth, async (req, res) => {
                 text: post.text || '',
                 image: post.image_url || null,
                 createdAt: post.created_at,
-                likes: postLikes,
-                comments: postComments
+                likes: likesByPost.get(post.id) || [],
+                comments: commentsByPost.get(post.id) || []
             };
         });
 
-        return res.json(result);
+        return res.status(200).json(result);
+
     } catch (error) {
         console.error('Load community posts error:', error.message);
+
         return res.status(500).json({
             success: false,
             message: 'Unable to load community posts.'
@@ -2488,23 +3201,19 @@ app.get('/api/posts', requireAuth, async (req, res) => {
     }
 });
 
+// ==================== ADMIN ANNOUNCEMENTS / FEED ====================
 
-// ======================================
-// ADMIN ANNOUNCEMENTS / FEED
-// ======================================
-
-// Load announcements
 app.get('/api/admin/feed', requireAuth, requireAdmin, async (req, res) => {
     try {
         const { data, error } = await supabaseAdmin
             .from('admin_announcements')
-            .select('id, admin_id, text, image_url, created_at')
+            .select('id, text, image_url, created_at')
             .order('created_at', { ascending: false })
             .limit(50);
 
         if (error) throw error;
 
-        return res.json({
+        return res.status(200).json({
             success: true,
             announcements: (data || []).map(item => ({
                 _id: item.id,
@@ -2513,6 +3222,7 @@ app.get('/api/admin/feed', requireAuth, requireAdmin, async (req, res) => {
                 createdAt: item.created_at
             }))
         });
+
     } catch (error) {
         console.error('Load admin feed error:', error.message);
 
@@ -2532,9 +3242,9 @@ app.post(
     (req, res, next) => {
         uploadPostImage.single('image')(req, res, error => {
             if (error) {
-                const status = error.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
-
-                return res.status(status).json({
+                return res.status(
+                    error.code === 'LIMIT_FILE_SIZE' ? 413 : 400
+                ).json({
                     success: false,
                     message: error.message || 'Invalid announcement image.'
                 });
@@ -2545,9 +3255,10 @@ app.post(
     },
     async (req, res) => {
         let uploadedPath = null;
+        let announcementSaved = false;
 
         try {
-            const text = String(req.body.text || '').trim();
+            const text = String(req.body?.text || '').trim();
 
             if (!text && !req.file) {
                 return res.status(400).json({
@@ -2566,14 +3277,7 @@ app.post(
             let imageUrl = null;
 
             if (req.file) {
-                const extensions = {
-                    'image/jpeg': 'jpg',
-                    'image/png': 'png',
-                    'image/webp': 'webp',
-                    'image/gif': 'gif'
-                };
-
-                const extension = extensions[req.file.mimetype];
+                const extension = getImageExtension(req.file.mimetype);
 
                 if (!extension) {
                     return res.status(400).json({
@@ -2582,39 +3286,40 @@ app.post(
                     });
                 }
 
-                uploadedPath =
+                const path =
                     `announcements/${req.user.id}/${crypto.randomUUID()}.${extension}`;
 
-                const { error: uploadError } = await supabaseAdmin
-                    .storage
+                const { error: uploadError } = await supabaseAdmin.storage
                     .from('post-media')
-                    .upload(uploadedPath, req.file.buffer, {
+                    .upload(path, req.file.buffer, {
                         contentType: req.file.mimetype,
                         upsert: false
                     });
 
                 if (uploadError) throw uploadError;
 
-                const { data: publicData } = supabaseAdmin
-                    .storage
-                    .from('post-media')
-                    .getPublicUrl(uploadedPath);
+                uploadedPath = path;
 
-                imageUrl = publicData.publicUrl;
+                const { data } = supabaseAdmin.storage
+                    .from('post-media')
+                    .getPublicUrl(path);
+
+                imageUrl = data.publicUrl;
             }
 
-            const { data: announcement, error: insertError } =
-                await supabaseAdmin
-                    .from('admin_announcements')
-                    .insert({
-                        admin_id: req.user.id,
-                        text,
-                        image_url: imageUrl
-                    })
-                    .select('id, admin_id, text, image_url, created_at')
-                    .single();
+            const { data: announcement, error } = await supabaseAdmin
+                .from('admin_announcements')
+                .insert({
+                    admin_id: req.user.id,
+                    text,
+                    image_url: imageUrl
+                })
+                .select('id, text, image_url, created_at')
+                .single();
 
-            if (insertError) throw insertError;
+            if (error) throw error;
+
+            announcementSaved = true;
 
             return res.status(201).json({
                 success: true,
@@ -2628,11 +3333,8 @@ app.post(
             });
 
         } catch (error) {
-            if (uploadedPath) {
-                await supabaseAdmin.storage
-                    .from('post-media')
-                    .remove([uploadedPath])
-                    .catch(() => {});
+            if (uploadedPath && !announcementSaved) {
+                await removePostMedia(uploadedPath);
             }
 
             console.error('Publish announcement error:', error.message);
@@ -2651,13 +3353,13 @@ app.get('/api/feed/announcements', requireAuth, async (req, res) => {
     try {
         const { data, error } = await supabaseAdmin
             .from('admin_announcements')
-            .select('id, admin_id, text, image_url, created_at')
+            .select('id, text, image_url, created_at')
             .order('created_at', { ascending: false })
             .limit(50);
 
         if (error) throw error;
 
-        return res.json({
+        return res.status(200).json({
             success: true,
             announcements: (data || []).map(item => ({
                 _id: item.id,
@@ -2679,13 +3381,14 @@ app.get('/api/feed/announcements', requireAuth, async (req, res) => {
 
 
 // Delete announcement
+
 app.delete(
     '/api/admin/feed/:id',
     requireAuth,
     requireAdmin,
     async (req, res) => {
         try {
-            const id = req.params.id;
+            const id = String(req.params.id || '').trim();
 
             if (!UUID_RE.test(id)) {
                 return res.status(400).json({
@@ -2710,32 +3413,48 @@ app.delete(
                 });
             }
 
-            const { error: deleteError } = await supabaseAdmin
-                .from('admin_announcements')
-                .delete()
-                .eq('id', id);
+            const { data: deleted, error: deleteError } =
+                await supabaseAdmin
+                    .from('admin_announcements')
+                    .delete()
+                    .eq('id', id)
+                    .select('id')
+                    .maybeSingle();
 
             if (deleteError) throw deleteError;
 
-            // Remove the stored image when it belongs to our post-media bucket.
+            if (!deleted) {
+                return res.status(409).json({
+                    success: false,
+                    message: 'Announcement was already removed.'
+                });
+            }
+
             if (announcement.image_url) {
                 try {
-                    const imagePath = new URL(announcement.image_url).pathname;
-                    const marker = '/storage/v1/object/public/post-media/';
+                    const imageUrl = new URL(announcement.image_url);
 
-                    const markerIndex = imagePath.indexOf(marker);
+                    const { data } = supabaseAdmin.storage
+                        .from('post-media')
+                        .getPublicUrl('');
 
-                    if (markerIndex !== -1) {
-                        const storagePath = decodeURIComponent(
-                            imagePath.slice(markerIndex + marker.length)
-                        );
+                    const bucketUrl = new URL(data.publicUrl);
 
-                        if (storagePath) {
-                            await supabaseAdmin.storage
-                                .from('post-media')
-                                .remove([storagePath]);
+                    if (
+                        imageUrl.origin === bucketUrl.origin &&
+                        imageUrl.pathname.startsWith(bucketUrl.pathname)
+                    ) {
+                        const path = decodeURIComponent(
+                            imageUrl.pathname.slice(
+                                bucketUrl.pathname.length
+                            )
+                        ).replace(/^\/+/, '');
+
+                        if (path.startsWith('announcements/')) {
+                            await removePostMedia(path);
                         }
                     }
+
                 } catch (storageError) {
                     console.error(
                         'Announcement image cleanup error:',
@@ -2744,7 +3463,7 @@ app.delete(
                 }
             }
 
-            return res.json({
+            return res.status(200).json({
                 success: true,
                 message: 'Announcement deleted successfully.'
             });
@@ -2760,6 +3479,54 @@ app.delete(
     }
 );
 
+app.put('/api/posts/like/:postId', requireAuth, async (req, res) => {
+    try {
+        const postId = String(req.params.postId || '').trim();
+
+        if (!UUID_RE.test(postId)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid post ID.'
+            });
+        }
+
+        const { data: post, error: postError } = await req.supabase
+            .from('posts')
+            .select('id')
+            .eq('id', postId)
+            .maybeSingle();
+
+        if (postError) throw postError;
+
+        if (!post) {
+            return res.status(404).json({
+                success: false,
+                message: 'Post not found.'
+            });
+        }
+
+        const { data, error } = await req.supabase.rpc(
+            'toggle_post_like',
+            { p_post_id: postId }
+        );
+
+        if (error) throw error;
+
+        return res.status(200).json({
+            success: true,
+            liked: data.liked,
+            likes: Number(data.likes) || 0
+        });
+
+    } catch (error) {
+        console.error('Toggle post like error:', error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Unable to update post like.'
+        });
+    }
+});
 
 app.put('/api/posts/like/:postId', requireAuth, async (req, res) => {
     try {
@@ -2772,57 +3539,101 @@ app.put('/api/posts/like/:postId', requireAuth, async (req, res) => {
             });
         }
 
-        const userId = req.user.id;
-
-        const { data: existing, error: lookupError } = await req.supabase
-            .from('post_likes')
+        const { data: post, error: postError } = await req.supabase
+            .from('posts')
             .select('id')
-            .eq('post_id', postId)
-            .eq('user_id', userId)
-            .limit(1);
+            .eq('id', postId)
+            .maybeSingle();
 
-        if (lookupError) throw lookupError;
+        if (postError) throw postError;
 
-        let liked;
-
-        if (existing && existing.length > 0) {
-            const { error } = await req.supabase
-                .from('post_likes')
-                .delete()
-                .eq('post_id', postId)
-                .eq('user_id', userId);
-
-            if (error) throw error;
-            liked = false;
-        } else {
-            const { error } = await req.supabase
-                .from('post_likes')
-                .insert({
-                    post_id: postId,
-                    user_id: userId
-                });
-
-            if (error) throw error;
-            liked = true;
+        if (!post) {
+            return res.status(404).json({
+                success: false,
+                message: 'Post not found.'
+            });
         }
 
-        const { count, error: countError } = await req.supabase
-            .from('post_likes')
-            .select('id', { count: 'exact', head: true })
-            .eq('post_id', postId);
+        const { data, error } = await req.supabase.rpc(
+            'toggle_post_like',
+            { p_post_id: postId }
+        );
 
-        if (countError) throw countError;
+        if (error) throw error;
 
-        return res.json({
+        return res.status(200).json({
             success: true,
-            liked,
-            likes: count || 0
+            liked: data.liked,
+            likes: Number(data.likes) || 0
         });
+
     } catch (error) {
         console.error('Toggle post like error:', error.message);
+
         return res.status(500).json({
             success: false,
             message: 'Unable to update post like.'
+        });
+    }
+});
+
+app.post('/api/posts/comment/:postId', requireAuth, async (req, res) => {
+    try {
+        const postId = String(req.params.postId || '').trim();
+        const text = String(req.body?.text || '').trim();
+
+        if (!UUID_RE.test(postId)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid post ID.'
+            });
+        }
+
+        if (!text || text.length > 2000) {
+            return res.status(400).json({
+                success: false,
+                message: 'Comment must contain between 1 and 2000 characters.'
+            });
+        }
+
+        const { data: post, error: postError } = await req.supabase
+            .from('posts')
+            .select('id')
+            .eq('id', postId)
+            .maybeSingle();
+
+        if (postError) throw postError;
+
+        if (!post) {
+            return res.status(404).json({
+                success: false,
+                message: 'Post not found.'
+            });
+        }
+
+        const { data: comment, error } = await req.supabase
+            .from('post_comments')
+            .insert({
+                post_id: postId,
+                user_id: req.user.id,
+                text
+            })
+            .select('id, post_id, user_id, text, created_at')
+            .single();
+
+        if (error) throw error;
+
+        return res.status(201).json({
+            success: true,
+            comment
+        });
+
+    } catch (error) {
+        console.error('Create post comment error:', error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Unable to add comment.'
         });
     }
 });
@@ -2875,19 +3686,22 @@ app.post(
     '/api/stories/upload',
     requireAuth,
     (req, res, next) => {
-        uploadPostImage.single('image')(req, res, (error) => {
+        uploadPostImage.single('image')(req, res, error => {
             if (error) {
-                const status = error.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
-                return res.status(status).json({
+                return res.status(
+                    error.code === 'LIMIT_FILE_SIZE' ? 413 : 400
+                ).json({
                     success: false,
                     message: error.message || 'Invalid story image.'
                 });
             }
+
             next();
         });
     },
     async (req, res) => {
         let uploadedPath = null;
+        let storySaved = false;
 
         try {
             if (!req.file) {
@@ -2897,7 +3711,7 @@ app.post(
                 });
             }
 
-            const caption = String(req.body.caption || '').trim();
+            const caption = String(req.body?.caption || '').trim();
 
             if (caption.length > 500) {
                 return res.status(400).json({
@@ -2906,14 +3720,7 @@ app.post(
                 });
             }
 
-            const extensions = {
-                'image/jpeg': 'jpg',
-                'image/png': 'png',
-                'image/webp': 'webp',
-                'image/gif': 'gif'
-            };
-
-            const extension = extensions[req.file.mimetype];
+            const extension = getImageExtension(req.file.mimetype);
 
             if (!extension) {
                 return res.status(400).json({
@@ -2922,22 +3729,23 @@ app.post(
                 });
             }
 
-            uploadedPath = `${req.user.id}/${crypto.randomUUID()}.${extension}`;
+            const path =
+                `${req.user.id}/${crypto.randomUUID()}.${extension}`;
 
-            const { error: uploadError } = await supabaseAdmin
-                .storage
+            const { error: uploadError } = await supabaseAdmin.storage
                 .from('story-media')
-                .upload(uploadedPath, req.file.buffer, {
+                .upload(path, req.file.buffer, {
                     contentType: req.file.mimetype,
                     upsert: false
                 });
 
             if (uploadError) throw uploadError;
 
-            const { data: publicData } = supabaseAdmin
-                .storage
+            uploadedPath = path;
+
+            const { data: publicData } = supabaseAdmin.storage
                 .from('story-media')
-                .getPublicUrl(uploadedPath);
+                .getPublicUrl(path);
 
             const { data: story, error: storyError } = await req.supabase
                 .from('stories')
@@ -2951,17 +3759,23 @@ app.post(
 
             if (storyError) throw storyError;
 
+            storySaved = true;
+
             return res.status(201).json({
                 success: true,
                 message: 'Story uploaded successfully.',
                 story
             });
+
         } catch (error) {
-            if (uploadedPath) {
-                await supabaseAdmin.storage
+            if (uploadedPath && !storySaved) {
+                const { error: cleanupError } = await supabaseAdmin.storage
                     .from('story-media')
-                    .remove([uploadedPath])
-                    .catch(() => {});
+                    .remove([uploadedPath]);
+
+                if (cleanupError) {
+                    console.error('Story cleanup error:', cleanupError.message);
+                }
             }
 
             console.error('Story upload error:', error.message);
@@ -2994,10 +3808,9 @@ app.delete(
                 });
             }
 
-            // Find the post before deleting it.
             const { data: post, error: lookupError } = await supabaseAdmin
                 .from('posts')
-                .select('id, image_url')
+                .select('id, user_id, image_url')
                 .eq('id', postId)
                 .maybeSingle();
 
@@ -3010,50 +3823,32 @@ app.delete(
                 });
             }
 
-            // Delete the post. Related records should follow the
-            // foreign-key cascade configured in the database.
-            const { error: deleteError } = await supabaseAdmin
-                .from('posts')
-                .delete()
-                .eq('id', postId);
+            const { data: deleted, error: deleteError } =
+                await supabaseAdmin
+                    .from('posts')
+                    .delete()
+                    .eq('id', postId)
+                    .select('id')
+                    .maybeSingle();
 
             if (deleteError) throw deleteError;
 
-            // Clean up the image if it belongs to our post-media bucket.
-            if (post.image_url) {
-                try {
-                    const imagePath = new URL(post.image_url).pathname;
-                    const marker = '/storage/v1/object/public/post-media/';
-                    const markerIndex = imagePath.indexOf(marker);
-
-                    if (markerIndex !== -1) {
-                        const storagePath = decodeURIComponent(
-                            imagePath.slice(markerIndex + marker.length)
-                        );
-
-                        if (storagePath) {
-                            const { error: storageError } =
-                                await supabaseAdmin.storage
-                                    .from('post-media')
-                                    .remove([storagePath]);
-
-                            if (storageError) {
-                                console.error(
-                                    'Post image cleanup error:',
-                                    storageError.message
-                                );
-                            }
-                        }
-                    }
-                } catch (storageError) {
-                    console.error(
-                        'Post image cleanup error:',
-                        storageError.message
-                    );
-                }
+            if (!deleted) {
+                return res.status(409).json({
+                    success: false,
+                    message: 'Post was already removed.'
+                });
             }
 
-            return res.json({
+            if (post.image_url) {
+                await removeOwnedMedia(
+                    'post-media',
+                    post.image_url,
+                    `${post.user_id}/`
+                );
+            }
+
+            return res.status(200).json({
                 success: true,
                 message: 'Community post deleted successfully.'
             });
@@ -3069,7 +3864,6 @@ app.delete(
     }
 );
 
-
 app.get('/api/stories', requireAuth, async (req, res) => {
     try {
         const { data: stories, error: storiesError } = await req.supabase
@@ -3081,11 +3875,13 @@ app.get('/api/stories', requireAuth, async (req, res) => {
 
         if (storiesError) throw storiesError;
 
-        if (!stories || stories.length === 0) {
-            return res.json([]);
+        if (!stories?.length) {
+            return res.status(200).json([]);
         }
 
-        const userIds = [...new Set(stories.map(story => story.user_id))];
+        const userIds = [...new Set(
+            stories.map(story => story.user_id)
+        )];
 
         const { data: profiles, error: profilesError } = await req.supabase
             .from('profiles')
@@ -3098,24 +3894,26 @@ app.get('/api/stories', requireAuth, async (req, res) => {
             (profiles || []).map(profile => [profile.id, profile])
         );
 
-        const result = stories.map(story => {
-            const author = profileMap.get(story.user_id) || {};
+        return res.status(200).json(
+            stories.map(story => {
+                const author = profileMap.get(story.user_id) || {};
 
-            return {
-                _id: story.id,
-                userId: story.user_id,
-                fullName: author.full_name || 'Community Member',
-                profilePicture: author.profile_picture || null,
-                image: story.image_url,
-                caption: story.caption || '',
-                createdAt: story.created_at,
-                expiresAt: story.expires_at
-            };
-        });
+                return {
+                    _id: story.id,
+                    userId: story.user_id,
+                    fullName: author.full_name || 'Community Member',
+                    profilePicture: author.profile_picture || null,
+                    image: story.image_url,
+                    caption: story.caption || '',
+                    createdAt: story.created_at,
+                    expiresAt: story.expires_at
+                };
+            })
+        );
 
-        return res.json(result);
     } catch (error) {
         console.error('Load stories error:', error.message);
+
         return res.status(500).json({
             success: false,
             message: 'Unable to load community stories.'
@@ -3123,9 +3921,53 @@ app.get('/api/stories', requireAuth, async (req, res) => {
     }
 });
 
+async function removeOwnedMedia(bucket, imageUrl, allowedPrefix = '') {
+    if (!imageUrl) return;
 
+    try {
+        const image = new URL(imageUrl);
 
- // ======================================
+        const { data } = supabaseAdmin.storage
+            .from(bucket)
+            .getPublicUrl('');
+
+        const base = new URL(data.publicUrl);
+        const basePath = base.pathname.replace(/\/+$/, '') + '/';
+
+        if (
+            image.origin !== base.origin ||
+            !image.pathname.startsWith(basePath)
+        ) {
+            return;
+        }
+
+        const path = decodeURIComponent(
+            image.pathname.slice(basePath.length)
+        );
+
+        if (
+            !path ||
+            path.startsWith('/') ||
+            path.includes('..') ||
+            (allowedPrefix && !path.startsWith(allowedPrefix))
+        ) {
+            return;
+        }
+
+        const { error } = await supabaseAdmin.storage
+            .from(bucket)
+            .remove([path]);
+
+        if (error) {
+            console.error('Media cleanup error:', error.message);
+        }
+
+    } catch (error) {
+        console.error('Media cleanup error:', error.message);
+    }
+}
+
+// ======================================
 // ADMIN EVENT MANAGEMENT
 // ======================================
 
@@ -3137,9 +3979,9 @@ app.post(
     (req, res, next) => {
         uploadPostImage.single('image')(req, res, error => {
             if (error) {
-                const status = error.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
-
-                return res.status(status).json({
+                return res.status(
+                    error.code === 'LIMIT_FILE_SIZE' ? 413 : 400
+                ).json({
                     success: false,
                     message: error.message || 'Invalid event image.'
                 });
@@ -3150,14 +3992,15 @@ app.post(
     },
     async (req, res) => {
         let uploadedPath = null;
+        let eventSaved = false;
 
         try {
-            const title = String(req.body.title || '').trim();
-            const location = String(req.body.location || '').trim();
-            const description = String(req.body.description || '').trim();
-            const date = new Date(req.body.date);
+            const title = String(req.body?.title || '').trim();
+            const location = String(req.body?.location || '').trim();
+            const description = String(req.body?.description || '').trim();
+            const dateValue = req.body?.date;
 
-            if (!title || !location || !description || !req.body.date) {
+            if (!title || !location || !description || !dateValue) {
                 return res.status(400).json({
                     success: false,
                     message: 'Complete all event details.'
@@ -3175,24 +4018,22 @@ app.post(
                 });
             }
 
-            if (Number.isNaN(date.getTime())) {
+            const date = new Date(dateValue);
+
+            if (
+                Number.isNaN(date.getTime()) ||
+                date.getTime() <= Date.now()
+            ) {
                 return res.status(400).json({
                     success: false,
-                    message: 'Invalid event date.'
+                    message: 'Please select a valid future event date.'
                 });
             }
 
             let imageUrl = null;
 
             if (req.file) {
-                const extensions = {
-                    'image/jpeg': 'jpg',
-                    'image/png': 'png',
-                    'image/webp': 'webp',
-                    'image/gif': 'gif'
-                };
-
-                const extension = extensions[req.file.mimetype];
+                const extension = getImageExtension(req.file.mimetype);
 
                 if (!extension) {
                     return res.status(400).json({
@@ -3201,25 +4042,25 @@ app.post(
                     });
                 }
 
-                uploadedPath =
+                const path =
                     `events/${req.user.id}/${crypto.randomUUID()}.${extension}`;
 
-                const { error: uploadError } = await supabaseAdmin
-                    .storage
+                const { error: uploadError } = await supabaseAdmin.storage
                     .from('post-media')
-                    .upload(uploadedPath, req.file.buffer, {
+                    .upload(path, req.file.buffer, {
                         contentType: req.file.mimetype,
                         upsert: false
                     });
 
                 if (uploadError) throw uploadError;
 
-                const { data: publicData } = supabaseAdmin
-                    .storage
-                    .from('post-media')
-                    .getPublicUrl(uploadedPath);
+                uploadedPath = path;
 
-                imageUrl = publicData.publicUrl;
+                const { data } = supabaseAdmin.storage
+                    .from('post-media')
+                    .getPublicUrl(path);
+
+                imageUrl = data.publicUrl;
             }
 
             const { data: event, error: insertError } = await supabaseAdmin
@@ -3236,43 +4077,63 @@ app.post(
 
             if (insertError) throw insertError;
 
-            // Notify all members about the new event.
-            try {
-                const { data: memberProfiles, error: profilesError } =
-                    await supabaseAdmin
-                        .from('profiles')
-                        .select('id');
+            eventSaved = true;
 
-                if (profilesError) throw profilesError;
+            // Notify members without Supabase's default 1000-row limit.
+            try {
+                let lastId = null;
+                const pageSize = 500;
 
                 const eventMessage =
-                    `${event.title} — ${event.location}. ` +
-                    `Event date: ${new Date(event.event_date).toLocaleString('en-US', {
+                    `${event.title} — ${event.location}. Event date: ` +
+                    new Date(event.event_date).toLocaleString('en-US', {
                         dateStyle: 'medium',
                         timeStyle: 'short',
                         timeZone: 'UTC'
-                    })}`;
+                    });
 
-                const notificationRows = (memberProfiles || [])
-                    .filter(profile => profile.id !== req.user.id)
-                    .map(profile => ({
-                        user_id: profile.id,
-                        sender_id: req.user.id,
-                        target_id: event.id,
-                        title: 'New Community Event',
-                        message: eventMessage.slice(0, 500),
-                        type: 'event',
-                        is_read: false
-                    }));
+                while (true) {
+                    let query = supabaseAdmin
+                        .from('profiles')
+                        .select('id')
+                        .order('id', { ascending: true })
+                        .limit(pageSize);
 
-                for (let i = 0; i < notificationRows.length; i += 500) {
-                    const batch = notificationRows.slice(i, i + 500);
+                    if (lastId) {
+                        query = query.gt('id', lastId);
+                    }
 
-                    const { error: notificationError } = await supabaseAdmin
-                        .from('notifications')
-                        .insert(batch);
+                    const { data: profiles, error: profilesError } =
+                        await query;
 
-                    if (notificationError) throw notificationError;
+                    if (profilesError) throw profilesError;
+
+                    if (!profiles?.length) break;
+
+                    const notifications = profiles
+                        .filter(profile => profile.id !== req.user.id)
+                        .map(profile => ({
+                            user_id: profile.id,
+                            sender_id: req.user.id,
+                            target_id: event.id,
+                            title: 'New Community Event',
+                            message: eventMessage.slice(0, 500),
+                            type: 'event',
+                            is_read: false
+                        }));
+
+                    if (notifications.length) {
+                        const { error: notificationError } =
+                            await supabaseAdmin
+                                .from('notifications')
+                                .insert(notifications);
+
+                        if (notificationError) throw notificationError;
+                    }
+
+                    lastId = profiles[profiles.length - 1].id;
+
+                    if (profiles.length < pageSize) break;
                 }
 
             } catch (notificationError) {
@@ -3289,11 +4150,8 @@ app.post(
             });
 
         } catch (error) {
-            if (uploadedPath) {
-                await supabaseAdmin.storage
-                    .from('post-media')
-                    .remove([uploadedPath])
-                    .catch(() => {});
+            if (uploadedPath && !eventSaved) {
+                await removePostMedia(uploadedPath);
             }
 
             console.error('Admin create event error:', error.message);
@@ -3305,7 +4163,6 @@ app.post(
         }
     }
 );
-
 
 // Delete an event
 app.delete(
@@ -3323,11 +4180,12 @@ app.delete(
                 });
             }
 
-            const { data: event, error: lookupError } = await supabaseAdmin
-                .from('events')
-                .select('id, image_url')
-                .eq('id', eventId)
-                .maybeSingle();
+            const { data: event, error: lookupError } =
+                await supabaseAdmin
+                    .from('events')
+                    .select('id, image_url')
+                    .eq('id', eventId)
+                    .maybeSingle();
 
             if (lookupError) throw lookupError;
 
@@ -3338,47 +4196,32 @@ app.delete(
                 });
             }
 
-            const { error: deleteError } = await supabaseAdmin
-                .from('events')
-                .delete()
-                .eq('id', eventId);
+            const { data: deleted, error: deleteError } =
+                await supabaseAdmin
+                    .from('events')
+                    .delete()
+                    .eq('id', eventId)
+                    .select('id')
+                    .maybeSingle();
 
             if (deleteError) throw deleteError;
 
-            if (event.image_url) {
-                try {
-                    const imagePath = new URL(event.image_url).pathname;
-                    const marker = '/storage/v1/object/public/post-media/';
-                    const markerIndex = imagePath.indexOf(marker);
-
-                    if (markerIndex !== -1) {
-                        const storagePath = decodeURIComponent(
-                            imagePath.slice(markerIndex + marker.length)
-                        );
-
-                        if (storagePath) {
-                            const { error: storageError } =
-                                await supabaseAdmin.storage
-                                    .from('post-media')
-                                    .remove([storagePath]);
-
-                            if (storageError) {
-                                console.error(
-                                    'Event image cleanup error:',
-                                    storageError.message
-                                );
-                            }
-                        }
-                    }
-                } catch (storageError) {
-                    console.error(
-                        'Event image cleanup error:',
-                        storageError.message
-                    );
-                }
+            if (!deleted) {
+                return res.status(409).json({
+                    success: false,
+                    message: 'Event was already removed.'
+                });
             }
 
-            return res.json({
+            if (event.image_url) {
+                await removeOwnedMedia(
+                    'post-media',
+                    event.image_url,
+                    'events/'
+                );
+            }
+
+            return res.status(200).json({
                 success: true,
                 message: 'Event deleted successfully.'
             });
@@ -3400,21 +4243,26 @@ app.get('/api/events', requireAuth, async (req, res) => {
             .from('events')
             .select('id, title, location, event_date, description, image_url, created_at')
             .gte('event_date', new Date().toISOString())
-            .order('event_date', { ascending: true });
+            .order('event_date', { ascending: true })
+            .limit(100);
 
         if (error) throw error;
 
-        return res.json((events || []).map(event => ({
-            id: event.id,
-            title: event.title,
-            location: event.location,
-            date: event.event_date,
-            description: event.description || '',
-            image: event.image_url || '',
-            attendees: 0
-        })));
+        return res.status(200).json(
+            (events || []).map(event => ({
+                id: event.id,
+                title: event.title,
+                location: event.location,
+                date: event.event_date,
+                description: event.description || '',
+                image: event.image_url || '',
+                attendees: 0
+            }))
+        );
+
     } catch (error) {
         console.error('Load events error:', error.message);
+
         return res.status(500).json({
             success: false,
             message: 'Unable to load community events.'
@@ -3425,18 +4273,25 @@ app.get('/api/events', requireAuth, async (req, res) => {
 
 app.get('/api/notifications/:userId', requireAuth, async (req, res) => {
     try {
-        if (req.params.userId !== req.user.id) {
-            return res.status(403).json({
+        const userId = String(req.params.userId || '').trim();
+
+        if (!UUID_RE.test(userId)) {
+            return res.status(400).json({
                 success: false,
-                message: 'You cannot access another member notifications.'
+                message: 'Invalid user ID.'
             });
         }
 
-        // Recalculate VIP using active subscriptions and expiry.
+        if (userId !== req.user.id) {
+            return res.status(403).json({
+                success: false,
+                message: 'You cannot access another member’s notifications.'
+            });
+        }
+
         const vipStatus = await syncUserVipMembership(req.user.id);
         const isVip = vipStatus.isVip === true;
 
-        // Return notification history, including already-read notifications.
         const { data: notifications, error } = await supabaseAdmin
             .from('notifications')
             .select(`
@@ -3457,19 +4312,20 @@ app.get('/api/notifications/:userId', requireAuth, async (req, res) => {
 
         const rows = notifications || [];
 
-        // Only VIP members may retrieve liker profile information.
         const likerIds = isVip
             ? [...new Set(
                 rows
-                    .filter(n => String(n.type || '').toLowerCase() === 'like')
-                    .map(n => n.sender_id)
+                    .filter(notification =>
+                        String(notification.type || '').trim().toLowerCase() === 'like'
+                    )
+                    .map(notification => notification.sender_id)
                     .filter(id => id && UUID_RE.test(id))
             )]
             : [];
 
-        let likerProfiles = {};
+        const likerProfiles = new Map();
 
-        if (likerIds.length > 0) {
+        if (likerIds.length) {
             const { data: profiles, error: profilesError } =
                 await supabaseAdmin
                     .from('profiles')
@@ -3478,26 +4334,24 @@ app.get('/api/notifications/:userId', requireAuth, async (req, res) => {
 
             if (profilesError) throw profilesError;
 
-            likerProfiles = Object.fromEntries(
-                (profiles || []).map(profile => [
-                    profile.id,
-                    {
-                        id: profile.id,
-                        fullName: profile.full_name || 'Member',
-                        profilePicture: profile.profile_picture || null
-                    }
-                ])
-            );
+            for (const profile of profiles || []) {
+                likerProfiles.set(profile.id, {
+                    id: profile.id,
+                    fullName: profile.full_name || 'Member',
+                    profilePicture: profile.profile_picture || null
+                });
+            }
         }
 
         const safeNotifications = rows.map(notification => {
             const type = String(notification.type || 'general')
+                .trim()
                 .toLowerCase();
 
             const result = {
                 id: notification.id,
-                title: notification.title,
-                message: notification.message,
+                title: notification.title || '',
+                message: notification.message || '',
                 type,
                 is_read: notification.is_read,
                 created_at: notification.created_at
@@ -3505,10 +4359,12 @@ app.get('/api/notifications/:userId', requireAuth, async (req, res) => {
 
             if (type === 'like') {
                 if (isVip) {
-                    result.sender = likerProfiles[notification.sender_id] || null;
+                    result.sender =
+                        likerProfiles.get(notification.sender_id) || null;
+
+                    result.sender_id = notification.sender_id;
                     result.target_id = notification.sender_id;
                 } else {
-                    // Never return liker identity or identifying text to Free members.
                     result.title = 'Someone liked you';
                     result.message = 'Upgrade to VIP to see who liked you.';
                 }
@@ -3516,19 +4372,12 @@ app.get('/api/notifications/:userId', requireAuth, async (req, res) => {
                 return result;
             }
 
-            // Match requests link to My Matches using the request ID.
-            if (type === 'request') {
-                result.target_id = notification.target_id;
-                return result;
-            }
-
-            // Other notification types retain their navigation target.
             result.target_id = notification.target_id || null;
 
             return result;
         });
 
-        return res.json({
+        return res.status(200).json({
             success: true,
             membership: isVip ? 'VIP' : 'Free',
             notifications: safeNotifications
@@ -3544,6 +4393,7 @@ app.get('/api/notifications/:userId', requireAuth, async (req, res) => {
     }
 });
 
+// ==================== NOTIFICATIONS ====================
 
 app.patch('/api/notifications/read-all', requireAuth, async (req, res) => {
     try {
@@ -3555,8 +4405,8 @@ app.patch('/api/notifications/read-all', requireAuth, async (req, res) => {
 
         if (error) throw error;
         return res.json({ success: true });
-    } catch (err) {
-        console.error('Mark all notifications read error:', err.message);
+    } catch (error) {
+        console.error('Read all notifications:', error.message);
         return res.status(500).json({
             success: false,
             message: 'Unable to mark notifications as read.'
@@ -3566,24 +4416,35 @@ app.patch('/api/notifications/read-all', requireAuth, async (req, res) => {
 
 app.patch('/api/notifications/:id/read', requireAuth, async (req, res) => {
     try {
-        const notifId = String(req.params.id || '').trim();
-        if (!UUID_RE.test(notifId)) {
+        const id = String(req.params.id || '').trim();
+
+        if (!UUID_RE.test(id)) {
             return res.status(400).json({
                 success: false,
                 message: 'Invalid notification ID.'
             });
         }
 
-        const { error } = await req.supabase
+        const { data, error } = await req.supabase
             .from('notifications')
             .update({ is_read: true })
-            .eq('id', notifId)
-            .eq('user_id', req.user.id);
+            .eq('id', id)
+            .eq('user_id', req.user.id)
+            .select('id')
+            .maybeSingle();
 
         if (error) throw error;
+
+        if (!data) {
+            return res.status(404).json({
+                success: false,
+                message: 'Notification not found.'
+            });
+        }
+
         return res.json({ success: true });
-    } catch (err) {
-        console.error('Mark notification read error:', err.message);
+    } catch (error) {
+        console.error('Read notification:', error.message);
         return res.status(500).json({
             success: false,
             message: 'Unable to update notification.'
@@ -3592,45 +4453,38 @@ app.patch('/api/notifications/:id/read', requireAuth, async (req, res) => {
 });
 
 
+// ==================== PROFILE LIKES ====================
+
 app.post('/api/like', requireAuth, async (req, res) => {
     try {
+        const senderId = req.user.id;
         const targetId = String(
-            req.body.targetId ||
-            req.body.userId ||
-            req.body.to_user ||
-            req.body.toUser ||
+            req.body?.targetId ||
+            req.body?.userId ||
+            req.body?.to_user ||
+            req.body?.toUser ||
             ''
         ).trim();
 
-        if (!UUID_RE.test(targetId)) {
+        if (!UUID_RE.test(targetId) || targetId === senderId) {
             return res.status(400).json({
                 success: false,
                 message: 'A valid member ID is required.'
             });
         }
 
-        const senderId = req.user.id;
+        const { data: target, error: targetError } = await supabaseAdmin
+            .from('profiles')
+            .select('id, account_status')
+            .eq('id', targetId)
+            .maybeSingle();
 
-        if (senderId === targetId) {
-            return res.status(400).json({
+        if (targetError) throw targetError;
+
+        if (!target || target.account_status !== 'active') {
+            return res.status(404).json({
                 success: false,
-                message: 'You cannot like your own profile.'
-            });
-        }
-
-        const { data: existing, error: lookupError } = await req.supabase
-            .from('likes')
-            .select('id')
-            .eq('from_user', senderId)
-            .eq('to_user', targetId)
-            .limit(1);
-
-        if (lookupError) throw lookupError;
-
-        if (existing && existing.length > 0) {
-            return res.status(409).json({
-                success: false,
-                message: 'You have already liked this member.'
+                message: 'Member not available.'
             });
         }
 
@@ -3643,26 +4497,22 @@ app.post('/api/like', requireAuth, async (req, res) => {
             .select('id, from_user, to_user, created_at')
             .single();
 
-        if (error) {
-            if (error.code === '23505') {
-                return res.status(409).json({
-                    success: false,
-                    message: 'You have already liked this member.'
-                });
-            }
-
-            if (error.code === '42501') {
-                return res.status(403).json({
-                    success: false,
-                    message: 'You do not have permission to like this member.'
-                });
-            }
-
-            throw error;
+        if (error?.code === '23505') {
+            return res.status(409).json({
+                success: false,
+                message: 'You have already liked this member.'
+            });
         }
 
-        // Create a notification for the member who received the like.
-        // Identity visibility is controlled by the notifications GET endpoint.
+        if (error?.code === '42501') {
+            return res.status(403).json({
+                success: false,
+                message: 'You cannot like this member.'
+            });
+        }
+
+        if (error) throw error;
+
         const { error: notificationError } = await supabaseAdmin
             .from('notifications')
             .insert({
@@ -3676,10 +4526,7 @@ app.post('/api/like', requireAuth, async (req, res) => {
             });
 
         if (notificationError) {
-            console.error(
-                'Like notification error:',
-                notificationError.message
-            );
+            console.error('Like notification:', notificationError.message);
         }
 
         return res.status(201).json({
@@ -3687,10 +4534,8 @@ app.post('/api/like', requireAuth, async (req, res) => {
             message: 'Like sent successfully.',
             like
         });
-
     } catch (error) {
-        console.error('Send like error:', error.message);
-
+        console.error('Send like:', error.message);
         return res.status(500).json({
             success: false,
             message: 'Unable to send like.'
@@ -3699,7 +4544,7 @@ app.post('/api/like', requireAuth, async (req, res) => {
 });
 
 
-// ==================== MEMBER SUPPORT API ====================
+// ==================== MEMBER SUPPORT ====================
 
 app.get('/api/support/conversations', requireAuth, async (req, res) => {
     try {
@@ -3711,9 +4556,12 @@ app.get('/api/support/conversations', requireAuth, async (req, res) => {
 
         if (error) throw error;
 
-        return res.json({ success: true, conversations: data || [] });
+        return res.json({
+            success: true,
+            conversations: data || []
+        });
     } catch (error) {
-        console.error('Load support conversations error:', error.message);
+        console.error('Load support:', error.message);
         return res.status(500).json({
             success: false,
             message: 'Unable to load support conversations.'
@@ -3723,7 +4571,9 @@ app.get('/api/support/conversations', requireAuth, async (req, res) => {
 
 app.post('/api/support/conversations', requireAuth, async (req, res) => {
     try {
-        const subject = String(req.body.subject || 'Support request').trim();
+        const subject = String(
+            req.body?.subject || 'Support request'
+        ).trim();
 
         if (!subject || subject.length > 120) {
             return res.status(400).json({
@@ -3749,7 +4599,7 @@ app.post('/api/support/conversations', requireAuth, async (req, res) => {
             conversation: data
         });
     } catch (error) {
-        console.error('Create support conversation error:', error.message);
+        console.error('Create support:', error.message);
         return res.status(500).json({
             success: false,
             message: 'Unable to create support conversation.'
@@ -3759,17 +4609,46 @@ app.post('/api/support/conversations', requireAuth, async (req, res) => {
 
 app.get('/api/support/conversations/:id/messages', requireAuth, async (req, res) => {
     try {
+        const id = req.params.id;
+
+        if (!UUID_RE.test(id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid conversation ID.'
+            });
+        }
+
+        const { data: conversation, error: conversationError } =
+            await req.supabase
+                .from('support_conversations')
+                .select('id')
+                .eq('id', id)
+                .eq('user_id', req.user.id)
+                .maybeSingle();
+
+        if (conversationError) throw conversationError;
+
+        if (!conversation) {
+            return res.status(404).json({
+                success: false,
+                message: 'Support conversation not found.'
+            });
+        }
+
         const { data, error } = await req.supabase
             .from('support_messages')
             .select('id, conversation_id, sender_id, message, attachment_url, created_at')
-            .eq('conversation_id', req.params.id)
+            .eq('conversation_id', id)
             .order('created_at', { ascending: true });
 
         if (error) throw error;
 
-        return res.json({ success: true, messages: data || [] });
+        return res.json({
+            success: true,
+            messages: data || []
+        });
     } catch (error) {
-        console.error('Load support messages error:', error.message);
+        console.error('Load support messages:', error.message);
         return res.status(500).json({
             success: false,
             message: 'Unable to load support messages.'
@@ -3779,19 +4658,37 @@ app.get('/api/support/conversations/:id/messages', requireAuth, async (req, res)
 
 app.post('/api/support/conversations/:id/messages', requireAuth, async (req, res) => {
     try {
-        const message = String(req.body.message || '').trim();
+        const id = req.params.id;
+        const message = String(req.body?.message || '').trim();
 
-        if (!message || message.length > 5000) {
+        if (!UUID_RE.test(id) || !message || message.length > 5000) {
             return res.status(400).json({
                 success: false,
-                message: 'Message must be between 1 and 5000 characters.'
+                message: 'Valid conversation and message are required.'
+            });
+        }
+
+        const { data: conversation, error: conversationError } =
+            await req.supabase
+                .from('support_conversations')
+                .select('id')
+                .eq('id', id)
+                .eq('user_id', req.user.id)
+                .maybeSingle();
+
+        if (conversationError) throw conversationError;
+
+        if (!conversation) {
+            return res.status(404).json({
+                success: false,
+                message: 'Support conversation not found.'
             });
         }
 
         const { data, error } = await req.supabase
             .from('support_messages')
             .insert({
-                conversation_id: req.params.id,
+                conversation_id: id,
                 sender_id: req.user.id,
                 message
             })
@@ -3800,23 +4697,34 @@ app.post('/api/support/conversations/:id/messages', requireAuth, async (req, res
 
         if (error) throw error;
 
+        const { error: activityError } = await req.supabase
+            .from('support_conversations')
+            .update({
+                status: 'open',
+                updated_at: new Date().toISOString()
+            })
+            .eq('id', id)
+            .eq('user_id', req.user.id);
+
+        if (activityError) {
+            console.error('Support activity:', activityError.message);
+        }
+
         return res.status(201).json({
             success: true,
             message: data
         });
     } catch (error) {
-        console.error('Send support message error:', error.message);
+        console.error('Send support message:', error.message);
         return res.status(500).json({
             success: false,
-            message: 'Unable to send support message. Check that the conversation is accessible.'
+            message: 'Unable to send support message.'
         });
     }
 });
 
 
-// ======================================
-// ADMIN DASHBOARD STATISTICS
-// ======================================
+// ==================== ADMIN STATISTICS ====================
 
 app.get('/api/admin/stats', requireAuth, requireAdmin, async (req, res) => {
     try {
@@ -3824,65 +4732,46 @@ app.get('/api/admin/stats', requireAuth, requireAdmin, async (req, res) => {
             Date.now() - 5 * 60 * 1000
         ).toISOString();
 
-        const [
-            totalResult,
-            onlineResult,
-            vipResult,
-            bannedResult,
-            supportResult
-        ] = await Promise.all([
-            supabaseAdmin
-                .from('profiles')
+        const results = await Promise.all([
+            supabaseAdmin.from('profiles')
                 .select('id', { count: 'exact', head: true }),
 
-            supabaseAdmin
-                .from('profiles')
+            supabaseAdmin.from('profiles')
                 .select('id', { count: 'exact', head: true })
                 .gte('last_seen', onlineSince),
 
-            supabaseAdmin
-                .from('profiles')
+            supabaseAdmin.from('profiles')
                 .select('id', { count: 'exact', head: true })
                 .eq('membership', 'VIP'),
 
-            supabaseAdmin
-                .from('profiles')
+            supabaseAdmin.from('profiles')
                 .select('id', { count: 'exact', head: true })
                 .eq('account_status', 'banned'),
 
-            supabaseAdmin
-                .from('support_conversations')
+            supabaseAdmin.from('support_conversations')
                 .select('id', { count: 'exact', head: true })
-                .in('status', ['open', 'in_progress'])
+                .in('status', ['open', 'in_progress']),
+
+            supabaseAdmin.from('reports')
+                .select('id', { count: 'exact', head: true })
+                .eq('status', 'open')
         ]);
 
-        const results = [
-            totalResult,
-            onlineResult,
-            vipResult,
-            bannedResult,
-            supportResult
-        ];
-
-        const failed = results.find(result => result.error);
-
-        if (failed) {
-            throw failed.error;
+        for (const result of results) {
+            if (result.error) throw result.error;
         }
 
         return res.json({
             success: true,
-            totalMembers: totalResult.count || 0,
-            onlineMembers: onlineResult.count || 0,
-            vipMembers: vipResult.count || 0,
-            bannedMembers: bannedResult.count || 0,
-            openSupport: supportResult.count || 0,
-            openReports: null
+            totalMembers: results[0].count || 0,
+            onlineMembers: results[1].count || 0,
+            vipMembers: results[2].count || 0,
+            bannedMembers: results[3].count || 0,
+            openSupport: results[4].count || 0,
+            openReports: results[5].count || 0
         });
-
     } catch (error) {
-        console.error('Admin statistics error:', error.message);
-
+        console.error('Admin stats:', error.message);
         return res.status(500).json({
             success: false,
             message: 'Unable to load dashboard statistics.'
@@ -3890,11 +4779,19 @@ app.get('/api/admin/stats', requireAuth, requireAdmin, async (req, res) => {
     }
 });
 
-// ======================================
-// ADMIN MEMBER MANAGEMENT
-// ======================================
 
-// Verify a member
+// ==================== ADMIN MEMBER MANAGEMENT ====================
+
+async function getAdminTarget(userId) {
+    const { data, error } =
+        await supabaseAdmin.auth.admin.getUserById(userId);
+
+    if (error && error.status === 404) return null;
+    if (error) throw error;
+
+    return data?.user || null;
+}
+
 app.put('/api/admin/verify/:id', requireAuth, requireAdmin, async (req, res) => {
     try {
         const userId = req.params.id;
@@ -3908,9 +4805,7 @@ app.put('/api/admin/verify/:id', requireAuth, requireAdmin, async (req, res) => 
 
         const { data, error } = await supabaseAdmin
             .from('profiles')
-            .update({
-                verification_status: 'verified'
-            })
+            .update({ verification_status: 'verified' })
             .eq('id', userId)
             .select('id, verification_status')
             .maybeSingle();
@@ -3929,10 +4824,8 @@ app.put('/api/admin/verify/:id', requireAuth, requireAdmin, async (req, res) => 
             message: 'Member verified successfully.',
             member: data
         });
-
     } catch (error) {
-        console.error('Admin verify member error:', error.message);
-
+        console.error('Verify member:', error.message);
         return res.status(500).json({
             success: false,
             message: 'Unable to verify member.'
@@ -3940,50 +4833,36 @@ app.put('/api/admin/verify/:id', requireAuth, requireAdmin, async (req, res) => 
     }
 });
 
-
-// Ban a member
 app.put('/api/admin/ban/:id', requireAuth, requireAdmin, async (req, res) => {
     try {
         const userId = req.params.id;
 
-        if (!UUID_RE.test(userId)) {
+        if (!UUID_RE.test(userId) || userId === req.user.id) {
             return res.status(400).json({
                 success: false,
                 message: 'Invalid member ID.'
             });
         }
 
-        if (userId === req.user.id) {
-            return res.status(400).json({
-                success: false,
-                message: 'You cannot ban your own administrator account.'
-            });
-        }
+        const target = await getAdminTarget(userId);
 
-        const { data: target, error: lookupError } =
-            await supabaseAdmin.auth.admin.getUserById(userId);
-
-        if (lookupError) throw lookupError;
-
-        if (!target?.user) {
+        if (!target) {
             return res.status(404).json({
                 success: false,
                 message: 'Member not found.'
             });
         }
 
-        if (target.user.app_metadata?.role === 'admin') {
+        if (target.app_metadata?.role === 'admin') {
             return res.status(403).json({
                 success: false,
-                message: 'Administrator accounts cannot be banned here.'
+                message: 'Administrator accounts cannot be banned.'
             });
         }
 
         const { data, error } = await supabaseAdmin
             .from('profiles')
-            .update({
-                account_status: 'banned'
-            })
+            .update({ account_status: 'banned' })
             .eq('id', userId)
             .select('id, account_status')
             .maybeSingle();
@@ -4002,10 +4881,8 @@ app.put('/api/admin/ban/:id', requireAuth, requireAdmin, async (req, res) => {
             message: 'Member banned successfully.',
             member: data
         });
-
     } catch (error) {
-        console.error('Admin ban member error:', error.message);
-
+        console.error('Ban member:', error.message);
         return res.status(500).json({
             success: false,
             message: 'Unable to ban member.'
@@ -4013,8 +4890,6 @@ app.put('/api/admin/ban/:id', requireAuth, requireAdmin, async (req, res) => {
     }
 });
 
-
-// Unban a member
 app.put('/api/admin/unban/:id', requireAuth, requireAdmin, async (req, res) => {
     try {
         const userId = req.params.id;
@@ -4026,30 +4901,25 @@ app.put('/api/admin/unban/:id', requireAuth, requireAdmin, async (req, res) => {
             });
         }
 
-        const { data: target, error: lookupError } =
-            await supabaseAdmin.auth.admin.getUserById(userId);
+        const target = await getAdminTarget(userId);
 
-        if (lookupError) throw lookupError;
-
-        if (!target?.user) {
+        if (!target) {
             return res.status(404).json({
                 success: false,
                 message: 'Member not found.'
             });
         }
 
-        if (target.user.app_metadata?.role === 'admin') {
+        if (target.app_metadata?.role === 'admin') {
             return res.status(403).json({
                 success: false,
-                message: 'Administrator accounts cannot be changed here.'
+                message: 'Administrator accounts cannot be changed.'
             });
         }
 
         const { data, error } = await supabaseAdmin
             .from('profiles')
-            .update({
-                account_status: 'active'
-            })
+            .update({ account_status: 'active' })
             .eq('id', userId)
             .select('id, account_status')
             .maybeSingle();
@@ -4068,10 +4938,8 @@ app.put('/api/admin/unban/:id', requireAuth, requireAdmin, async (req, res) => {
             message: 'Member unbanned successfully.',
             member: data
         });
-
     } catch (error) {
-        console.error('Admin unban member error:', error.message);
-
+        console.error('Unban member:', error.message);
         return res.status(500).json({
             success: false,
             message: 'Unable to unban member.'
@@ -4079,58 +4947,44 @@ app.put('/api/admin/unban/:id', requireAuth, requireAdmin, async (req, res) => {
     }
 });
 
-
-// Permanently delete a member
 app.delete('/api/admin/user/:id', requireAuth, requireAdmin, async (req, res) => {
     try {
         const userId = req.params.id;
 
-        if (!UUID_RE.test(userId)) {
+        if (!UUID_RE.test(userId) || userId === req.user.id) {
             return res.status(400).json({
                 success: false,
                 message: 'Invalid member ID.'
             });
         }
 
-        if (userId === req.user.id) {
-            return res.status(400).json({
-                success: false,
-                message: 'You cannot delete your own administrator account.'
-            });
-        }
+        const target = await getAdminTarget(userId);
 
-        const { data: target, error: lookupError } =
-            await supabaseAdmin.auth.admin.getUserById(userId);
-
-        if (lookupError) throw lookupError;
-
-        if (!target?.user) {
+        if (!target) {
             return res.status(404).json({
                 success: false,
                 message: 'Member not found.'
             });
         }
 
-        if (target.user.app_metadata?.role === 'admin') {
+        if (target.app_metadata?.role === 'admin') {
             return res.status(403).json({
                 success: false,
-                message: 'Administrator accounts cannot be deleted here.'
+                message: 'Administrator accounts cannot be deleted.'
             });
         }
 
-        const { error: deleteError } =
+        const { error } =
             await supabaseAdmin.auth.admin.deleteUser(userId);
 
-        if (deleteError) throw deleteError;
+        if (error) throw error;
 
         return res.json({
             success: true,
             message: 'Member deleted successfully.'
         });
-
     } catch (error) {
-        console.error('Admin delete member error:', error.message);
-
+        console.error('Delete member:', error.message);
         return res.status(500).json({
             success: false,
             message: 'Unable to delete member.'
@@ -4138,29 +4992,21 @@ app.delete('/api/admin/user/:id', requireAuth, requireAdmin, async (req, res) =>
     }
 });
 
-// ==================== ADMIN MEMBERS & VIP API ====================
-
 app.get('/api/admin/users', requireAuth, requireAdmin, async (req, res) => {
     try {
         const { data, error } = await supabaseAdmin
             .from('profiles')
             .select(`
-                id,
-                full_name,
-                email,
-                country,
-                membership,
-                verification_status,
-                account_status,
-                profile_picture,
-                created_at
+                id, full_name, email, country, membership,
+                verification_status, account_status,
+                profile_picture, created_at
             `)
             .order('created_at', { ascending: false })
             .limit(500);
 
         if (error) throw error;
 
-        const users = (data || []).map(user => ({
+        return res.json((data || []).map(user => ({
             _id: user.id,
             id: user.id,
             fullName: user.full_name || '',
@@ -4170,11 +5016,9 @@ app.get('/api/admin/users', requireAuth, requireAdmin, async (req, res) => {
             verificationStatus: user.verification_status || 'pending',
             status: user.account_status || 'active',
             profilePicture: user.profile_picture || ''
-        }));
-
-        return res.json(users);
+        })));
     } catch (error) {
-        console.error('Admin members error:', error.message);
+        console.error('Admin users:', error.message);
         return res.status(500).json({
             success: false,
             message: 'Unable to load members.'
@@ -4183,44 +5027,40 @@ app.get('/api/admin/users', requireAuth, requireAdmin, async (req, res) => {
 });
 
 
-// ======================================
-// ADMIN VIP GRANT
-// ======================================
+// ==================== ADMIN VIP GRANT ====================
 
 app.post('/api/admin/vip/grant', requireAuth, requireAdmin, async (req, res) => {
     let createdSubscriptionId = null;
+    let auditCompleted = false;
+    let targetUserId = null;
 
     try {
-        const targetUserId = String(
-            req.body.userId || req.body.targetUserId || ''
+        targetUserId = String(
+            req.body?.userId || req.body?.targetUserId || ''
         ).trim();
 
-        const requestedDays = Number(req.body.days || VIP_DURATION_DAYS);
-
-        const days = Math.min(
-            Math.max(Math.floor(requestedDays), 1),
-            365
+        const days = Number(
+            req.body?.days ?? VIP_DURATION_DAYS
         );
 
         const reason = String(
-            req.body.reason || 'Manual admin grant'
+            req.body?.reason || 'Manual admin grant'
         ).trim().slice(0, 1000);
 
         if (!UUID_RE.test(targetUserId)) {
             return res.status(400).json({
                 success: false,
-                message: 'Valid userId is required.'
+                message: 'Valid user ID is required.'
             });
         }
 
-        if (!Number.isFinite(requestedDays) || requestedDays < 1) {
+        if (!Number.isInteger(days) || days < 1 || days > 365) {
             return res.status(400).json({
                 success: false,
-                message: 'VIP duration must be at least 1 day.'
+                message: 'VIP duration must be between 1 and 365 days.'
             });
         }
 
-        // Confirm the target member exists.
         const { data: member, error: memberError } = await supabaseAdmin
             .from('profiles')
             .select('id')
@@ -4237,13 +5077,10 @@ app.post('/api/admin/vip/grant', requireAuth, requireAdmin, async (req, res) => 
         }
 
         const now = new Date();
-        const nowIso = now.toISOString();
-
         const expiresAt = new Date(
             now.getTime() + days * 86400000
         ).toISOString();
 
-        // Create a manual admin subscription.
         const { data: sub, error: subError } = await supabaseAdmin
             .from('subscriptions')
             .insert({
@@ -4253,7 +5090,7 @@ app.post('/api/admin/vip/grant', requireAuth, requireAdmin, async (req, res) => 
                 currency: 'USD',
                 source: 'admin_grant',
                 status: 'active',
-                starts_at: nowIso,
+                starts_at: now.toISOString(),
                 expires_at: expiresAt
             })
             .select('id, user_id, plan, amount, currency, source, status, starts_at, expires_at')
@@ -4263,7 +5100,6 @@ app.post('/api/admin/vip/grant', requireAuth, requireAdmin, async (req, res) => 
 
         createdSubscriptionId = sub.id;
 
-        // Record the administrator action using the actual table columns.
         const { error: auditError } = await supabaseAdmin
             .from('vip_admin_audit')
             .insert({
@@ -4276,11 +5112,10 @@ app.post('/api/admin/vip/grant', requireAuth, requireAdmin, async (req, res) => 
             });
 
         if (auditError) throw auditError;
+        auditCompleted = true;
 
-        // Recalculate the member's VIP status.
         const vipStatus = await syncUserVipMembership(targetUserId);
 
-        // Notification is best-effort; it must not undo a successful grant.
         const { error: notificationError } = await supabaseAdmin
             .from('notifications')
             .insert({
@@ -4294,10 +5129,7 @@ app.post('/api/admin/vip/grant', requireAuth, requireAdmin, async (req, res) => 
             });
 
         if (notificationError) {
-            console.warn(
-                'VIP grant notification error:',
-                notificationError.message
-            );
+            console.error('VIP notification:', notificationError.message);
         }
 
         return res.json({
@@ -4306,12 +5138,12 @@ app.post('/api/admin/vip/grant', requireAuth, requireAdmin, async (req, res) => 
             subscription: sub,
             vipStatus
         });
+    } catch (error) {
+        console.error('VIP grant:', error.message);
 
-    } catch (err) {
-        console.error('Admin VIP grant error:', err.message);
-
-        // Compensate if the subscription was created but a later step failed.
-        if (createdSubscriptionId) {
+        // Roll back only before the audit has been committed.
+        // After auditing, retain the grant for reconciliation.
+        if (createdSubscriptionId && !auditCompleted) {
             const { error: rollbackError } = await supabaseAdmin
                 .from('subscriptions')
                 .delete()
@@ -4319,39 +5151,44 @@ app.post('/api/admin/vip/grant', requireAuth, requireAdmin, async (req, res) => 
                 .eq('source', 'admin_grant');
 
             if (rollbackError) {
-                console.error(
-                    'VIP grant rollback error:',
-                    rollbackError.message
-                );
+                console.error('VIP rollback:', rollbackError.message);
+            }
+
+            if (targetUserId) {
+                try {
+                    await syncUserVipMembership(targetUserId);
+                } catch (syncError) {
+                    console.error('VIP rollback sync:', syncError.message);
+                }
             }
         }
 
         return res.status(500).json({
             success: false,
-            message: 'Unable to grant VIP. Please check the server logs.'
+            message: auditCompleted
+                ? 'VIP grant was recorded, but membership synchronization failed. Do not retry until checked.'
+                : 'Unable to grant VIP.'
         });
     }
 });
 
 
-// ======================================
-// ADMIN VIP REVOKE
-// ======================================
+// ==================== ADMIN VIP REVOKE ====================
 
 app.post('/api/admin/vip/revoke', requireAuth, requireAdmin, async (req, res) => {
     try {
         const targetUserId = String(
-            req.body.userId || req.body.targetUserId || ''
+            req.body?.userId || req.body?.targetUserId || ''
         ).trim();
 
         const reason = String(
-            req.body.reason || 'Manual admin revocation'
+            req.body?.reason || 'Manual admin revocation'
         ).trim().slice(0, 1000);
 
         if (!UUID_RE.test(targetUserId)) {
             return res.status(400).json({
                 success: false,
-                message: 'Valid userId is required.'
+                message: 'Valid user ID is required.'
             });
         }
 
@@ -4370,9 +5207,7 @@ app.post('/api/admin/vip/revoke', requireAuth, requireAdmin, async (req, res) =>
             });
         }
 
-        // Only revoke active manual admin grants.
-        // Paystack subscriptions remain untouched.
-        const { data: activeGrants, error: lookupError } = await supabaseAdmin
+        const { data: grants, error: lookupError } = await supabaseAdmin
             .from('subscriptions')
             .select('id')
             .eq('user_id', targetUserId)
@@ -4381,65 +5216,57 @@ app.post('/api/admin/vip/revoke', requireAuth, requireAdmin, async (req, res) =>
 
         if (lookupError) throw lookupError;
 
-        const grants = activeGrants || [];
+        const grantIds = (grants || []).map(grant => grant.id);
+        let revokedIds = [];
 
-        if (grants.length > 0) {
-            const grantIds = grants.map(grant => grant.id);
-
-            const { data: revokedRows, error: revokeError } = await supabaseAdmin
+        if (grantIds.length) {
+            const { data, error } = await supabaseAdmin
                 .from('subscriptions')
                 .update({ status: 'revoked' })
                 .in('id', grantIds)
+                .eq('status', 'active')
                 .select('id');
 
-            if (revokeError) throw revokeError;
+            if (error) throw error;
+            revokedIds = (data || []).map(row => row.id);
+        }
 
-            const revoked = revokedRows || [];
-
-            // Write one audit record for every revoked subscription.
-            const auditRows = revoked.map(grant => ({
+        const auditRows = revokedIds.length
+            ? revokedIds.map(id => ({
                 target_user_id: targetUserId,
                 granted_by: req.user.id,
-                subscription_id: grant.id,
+                subscription_id: id,
                 action: 'revoked',
                 duration_days: null,
                 notes: reason
-            }));
+            }))
+            : [{
+                target_user_id: targetUserId,
+                granted_by: req.user.id,
+                subscription_id: null,
+                action: 'revoke',
+                duration_days: null,
+                notes: reason
+            }];
 
-            const { error: auditError } = await supabaseAdmin
-                .from('vip_admin_audit')
-                .insert(auditRows);
+        const { error: auditError } = await supabaseAdmin
+            .from('vip_admin_audit')
+            .insert(auditRows);
 
-            if (auditError) {
-                // Restore the subscriptions if audit recording fails.
+        if (auditError) {
+            if (revokedIds.length) {
                 const { error: rollbackError } = await supabaseAdmin
                     .from('subscriptions')
                     .update({ status: 'active' })
-                    .in('id', revoked.map(grant => grant.id));
+                    .in('id', revokedIds)
+                    .eq('status', 'revoked');
 
                 if (rollbackError) {
-                    console.error(
-                        'VIP revoke rollback error:',
-                        rollbackError.message
-                    );
+                    console.error('VIP revoke rollback:', rollbackError.message);
                 }
-
-                throw auditError;
             }
-        } else {
-            // Record the revoke action even if no manual grant was active.
-            const { error: auditError } = await supabaseAdmin
-                .from('vip_admin_audit')
-                .insert({
-                    target_user_id: targetUserId,
-                    granted_by: req.user.id,
-                    subscription_id: null,
-                    action: 'revoke',
-                    duration_days: null,
-                    notes: reason
-                });
 
-            if (auditError) throw auditError;
+            throw auditError;
         }
 
         const vipStatus = await syncUserVipMembership(targetUserId);
@@ -4447,22 +5274,20 @@ app.post('/api/admin/vip/revoke', requireAuth, requireAdmin, async (req, res) =>
         return res.json({
             success: true,
             message: 'Manual VIP grants revoked successfully.',
-            revokedCount: grants.length,
+            revokedCount: revokedIds.length,
             vipStatus
         });
-
-    } catch (err) {
-        console.error('Admin VIP revoke error:', err.message);
-
+    } catch (error) {
+        console.error('VIP revoke:', error.message);
         return res.status(500).json({
             success: false,
-            message: 'Unable to revoke VIP. Please check the server logs.'
+            message: 'Unable to revoke VIP. Check server logs before retrying.'
         });
     }
 });
 
 
-// ==================== ADMIN SUPPORT API ====================
+// ==================== ADMIN SUPPORT ====================
 
 app.get('/api/admin/support/conversations', requireAuth, requireAdmin, async (req, res) => {
     try {
@@ -4474,9 +5299,12 @@ app.get('/api/admin/support/conversations', requireAuth, requireAdmin, async (re
 
         if (error) throw error;
 
-        const userIds = [...new Set((conversations || []).map(item => item.user_id))];
+        const userIds = [...new Set(
+            (conversations || []).map(item => item.user_id)
+        )];
 
         let profiles = [];
+
         if (userIds.length) {
             const result = await supabaseAdmin
                 .from('profiles')
@@ -4487,7 +5315,9 @@ app.get('/api/admin/support/conversations', requireAuth, requireAdmin, async (re
             profiles = result.data || [];
         }
 
-        const profileMap = new Map(profiles.map(profile => [profile.id, profile]));
+        const profileMap = new Map(
+            profiles.map(profile => [profile.id, profile])
+        );
 
         return res.json({
             success: true,
@@ -4497,7 +5327,7 @@ app.get('/api/admin/support/conversations', requireAuth, requireAdmin, async (re
             }))
         });
     } catch (error) {
-        console.error('Admin load support conversations error:', error.message);
+        console.error('Admin support:', error.message);
         return res.status(500).json({
             success: false,
             message: 'Unable to load support conversations.'
@@ -4505,19 +5335,176 @@ app.get('/api/admin/support/conversations', requireAuth, requireAdmin, async (re
     }
 });
 
+app.get('/api/admin/support/conversations/:id/messages', requireAuth, requireAdmin, async (req, res) => {
+    try {
+        const id = req.params.id;
 
-// ======================================
-// ADMIN REPORTS
-// ======================================
+        if (!UUID_RE.test(id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid conversation ID.'
+            });
+        }
 
-// GET /api/admin/reports?status=open
+        const { data: conversation, error: conversationError } =
+            await supabaseAdmin
+                .from('support_conversations')
+                .select('id')
+                .eq('id', id)
+                .maybeSingle();
+
+        if (conversationError) throw conversationError;
+
+        if (!conversation) {
+            return res.status(404).json({
+                success: false,
+                message: 'Support conversation not found.'
+            });
+        }
+
+        const { data, error } = await supabaseAdmin
+            .from('support_messages')
+            .select('id, conversation_id, sender_id, message, attachment_url, created_at')
+            .eq('conversation_id', id)
+            .order('created_at', { ascending: true });
+
+        if (error) throw error;
+
+        return res.json({
+            success: true,
+            messages: data || []
+        });
+    } catch (error) {
+        console.error('Admin support messages:', error.message);
+        return res.status(500).json({
+            success: false,
+            message: 'Unable to load support messages.'
+        });
+    }
+});
+
+app.post('/api/admin/support/conversations/:id/messages', requireAuth, requireAdmin, async (req, res) => {
+    try {
+        const id = req.params.id;
+        const message = String(req.body?.message || '').trim();
+
+        if (!UUID_RE.test(id) || !message || message.length > 5000) {
+            return res.status(400).json({
+                success: false,
+                message: 'Valid conversation and message are required.'
+            });
+        }
+
+        const { data: conversation, error: conversationError } =
+            await supabaseAdmin
+                .from('support_conversations')
+                .select('id')
+                .eq('id', id)
+                .maybeSingle();
+
+        if (conversationError) throw conversationError;
+
+        if (!conversation) {
+            return res.status(404).json({
+                success: false,
+                message: 'Support conversation not found.'
+            });
+        }
+
+        const { data, error } = await supabaseAdmin
+            .from('support_messages')
+            .insert({
+                conversation_id: id,
+                sender_id: req.user.id,
+                message
+            })
+            .select('id, conversation_id, sender_id, message, attachment_url, created_at')
+            .single();
+
+        if (error) throw error;
+
+        const { error: updateError } = await supabaseAdmin
+            .from('support_conversations')
+            .update({
+                assigned_admin: req.user.id,
+                status: 'in_progress',
+                updated_at: new Date().toISOString()
+            })
+            .eq('id', id);
+
+        if (updateError) {
+            console.error('Support activity:', updateError.message);
+        }
+
+        return res.status(201).json({
+            success: true,
+            message: data
+        });
+    } catch (error) {
+        console.error('Admin support reply:', error.message);
+        return res.status(500).json({
+            success: false,
+            message: 'Unable to send support reply.'
+        });
+    }
+});
+
+app.patch('/api/admin/support/conversations/:id', requireAuth, requireAdmin, async (req, res) => {
+    try {
+        const id = req.params.id;
+        const status = req.body?.status;
+
+        if (
+            !UUID_RE.test(id) ||
+            !['open', 'in_progress', 'resolved'].includes(status)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid conversation ID or support status.'
+            });
+        }
+
+        const { data, error } = await supabaseAdmin
+            .from('support_conversations')
+            .update({
+                status,
+                assigned_admin: req.user.id,
+                updated_at: new Date().toISOString()
+            })
+            .eq('id', id)
+            .select('id, user_id, subject, status, assigned_admin, created_at, updated_at')
+            .maybeSingle();
+
+        if (error) throw error;
+
+        if (!data) {
+            return res.status(404).json({
+                success: false,
+                message: 'Support conversation not found.'
+            });
+        }
+
+        return res.json({
+            success: true,
+            conversation: data
+        });
+    } catch (error) {
+        console.error('Update support:', error.message);
+        return res.status(500).json({
+            success: false,
+            message: 'Unable to update support conversation.'
+        });
+    }
+});
+
+
+// ==================== ADMIN REPORTS ====================
+
 app.get('/api/admin/reports', requireAuth, requireAdmin, async (req, res) => {
     try {
         const status = String(req.query.status || 'open').toLowerCase();
 
-        const allowedStatuses = ['open', 'resolved', 'dismissed', 'all'];
-
-        if (!allowedStatuses.includes(status)) {
+        if (!['open', 'resolved', 'dismissed', 'all'].includes(status)) {
             return res.status(400).json({
                 success: false,
                 message: 'Invalid report status.'
@@ -4527,18 +5514,12 @@ app.get('/api/admin/reports', requireAuth, requireAdmin, async (req, res) => {
         let query = supabaseAdmin
             .from('reports')
             .select(`
-                id,
-                reporter_id,
-                reported_user_id,
-                post_id,
-                reason,
-                details,
-                status,
-                reviewed_by,
-                created_at,
-                reviewed_at
+                id, reporter_id, reported_user_id, post_id,
+                reason, details, status, reviewed_by,
+                created_at, reviewed_at
             `)
-            .order('created_at', { ascending: false });
+            .order('created_at', { ascending: false })
+            .limit(500);
 
         if (status !== 'all') {
             query = query.eq('status', status);
@@ -4546,121 +5527,86 @@ app.get('/api/admin/reports', requireAuth, requireAdmin, async (req, res) => {
 
         const { data: reports, error } = await query;
 
-        if (error) {
-            console.error('Admin reports fetch error:', error);
-            return res.status(500).json({
-                success: false,
-                message: 'Unable to load reports.'
-            });
-        }
+        if (error) throw error;
 
-        // Collect reporter and reported-member IDs.
-        const profileIds = [
-            ...new Set(
-                (reports || [])
-                    .flatMap(report => [
-                        report.reporter_id,
-                        report.reported_user_id
-                    ])
-                    .filter(Boolean)
-            )
-        ];
+        const profileIds = [...new Set(
+            (reports || [])
+                .flatMap(report => [
+                    report.reporter_id,
+                    report.reported_user_id
+                ])
+                .filter(Boolean)
+        )];
 
-        let profileMap = new Map();
+        let profiles = [];
 
         if (profileIds.length) {
-            const { data: profiles, error: profileError } =
-                await supabaseAdmin
-                    .from('profiles')
-                    .select('id, full_name')
-                    .in('id', profileIds);
+            const result = await supabaseAdmin
+                .from('profiles')
+                .select('id, full_name')
+                .in('id', profileIds);
 
-            if (profileError) {
-                console.error('Report profile lookup error:', profileError);
-                return res.status(500).json({
-                    success: false,
-                    message: 'Unable to load report member details.'
-                });
-            }
-
-            profileMap = new Map(
-                (profiles || []).map(profile => [
-                    profile.id,
-                    profile.full_name
-                ])
-            );
+            if (result.error) throw result.error;
+            profiles = result.data || [];
         }
 
-        const formattedReports = (reports || []).map(report => ({
-            ...report,
-            subject: report.reason,
-            description: report.details || '',
-            reporter_name:
-                profileMap.get(report.reporter_id) || 'Member',
-            reported_member:
-                report.reported_user_id || '',
-            reported_member_name: report.reported_user_id
-                ? profileMap.get(report.reported_user_id) || 'Member'
-                : 'Not specified'
-        }));
+        const profileMap = new Map(
+            profiles.map(profile => [profile.id, profile.full_name])
+        );
 
         return res.json({
             success: true,
-            reports: formattedReports
+            reports: (reports || []).map(report => ({
+                ...report,
+                subject: report.reason,
+                description: report.details || '',
+                reporter_name:
+                    profileMap.get(report.reporter_id) || 'Member',
+                reported_member:
+                    report.reported_user_id || '',
+                reported_member_name: report.reported_user_id
+                    ? profileMap.get(report.reported_user_id) || 'Member'
+                    : 'Not specified'
+            }))
         });
-
     } catch (error) {
-        console.error('Admin reports error:', error);
-
+        console.error('Admin reports:', error.message);
         return res.status(500).json({
             success: false,
-            message: 'Server error while loading reports.'
+            message: 'Unable to load reports.'
         });
     }
 });
 
-
-// PATCH /api/admin/reports/:id
 app.patch('/api/admin/reports/:id', requireAuth, requireAdmin, async (req, res) => {
     try {
-        const reportId = req.params.id;
-        const { status } = req.body || {};
+        const id = req.params.id;
+        const status = req.body?.status;
 
-        if (!UUID_RE.test(reportId)) {
+        if (
+            !UUID_RE.test(id) ||
+            !['resolved', 'dismissed'].includes(status)
+        ) {
             return res.status(400).json({
                 success: false,
-                message: 'Invalid report ID.'
+                message: 'Invalid report ID or status.'
             });
         }
 
-        if (!['resolved', 'dismissed'].includes(status)) {
-            return res.status(400).json({
-                success: false,
-                message: 'Status must be resolved or dismissed.'
-            });
-        }
-
-        const { data: updatedReport, error } = await supabaseAdmin
+        const { data, error } = await supabaseAdmin
             .from('reports')
             .update({
                 status,
                 reviewed_by: req.user.id,
                 reviewed_at: new Date().toISOString()
             })
-            .eq('id', reportId)
+            .eq('id', id)
             .select('id, status, reviewed_by, reviewed_at')
             .maybeSingle();
 
-        if (error) {
-            console.error('Admin report update error:', error);
+        if (error) throw error;
 
-            return res.status(500).json({
-                success: false,
-                message: 'Unable to update report.'
-            });
-        }
-
-        if (!updatedReport) {
+        if (!data) {
             return res.status(404).json({
                 success: false,
                 message: 'Report not found.'
@@ -4670,25 +5616,20 @@ app.patch('/api/admin/reports/:id', requireAuth, requireAdmin, async (req, res) 
         return res.json({
             success: true,
             message: 'Report updated successfully.',
-            report: updatedReport
+            report: data
         });
-
     } catch (error) {
-        console.error('Admin report update error:', error);
-
+        console.error('Update report:', error.message);
         return res.status(500).json({
             success: false,
-            message: 'Server error while updating report.'
+            message: 'Unable to update report.'
         });
     }
 });
 
 
-// ======================================
-// ADMIN CONTACT SETTINGS
-// ======================================
+// ==================== CONTACT SETTINGS ====================
 
-// GET /api/admin/contact-details
 app.get('/api/admin/contact-details', requireAuth, requireAdmin, async (req, res) => {
     try {
         const { data, error } = await supabaseAdmin
@@ -4697,14 +5638,7 @@ app.get('/api/admin/contact-details', requireAuth, requireAdmin, async (req, res
             .eq('id', true)
             .maybeSingle();
 
-        if (error) {
-            console.error('Contact settings fetch error:', error);
-
-            return res.status(500).json({
-                success: false,
-                message: 'Unable to load contact details.'
-            });
-        }
+        if (error) throw error;
 
         return res.json({
             success: true,
@@ -4713,25 +5647,30 @@ app.get('/api/admin/contact-details', requireAuth, requireAdmin, async (req, res
                 support_phone: ''
             }
         });
-
     } catch (error) {
-        console.error('Contact settings error:', error);
-
+        console.error('Contact settings:', error.message);
         return res.status(500).json({
             success: false,
-            message: 'Server error while loading contact details.'
+            message: 'Unable to load contact details.'
         });
     }
 });
 
-
-// PUT /api/admin/contact-details
 app.put('/api/admin/contact-details', requireAuth, requireAdmin, async (req, res) => {
     try {
-        const email = String(req.body?.support_email || '').trim();
-        const phone = String(req.body?.support_phone || '').trim();
+        const email = String(
+            req.body?.support_email || ''
+        ).trim();
 
-        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        const phone = String(
+            req.body?.support_phone || ''
+        ).trim();
+
+        if (
+            email &&
+            (email.length > 254 ||
+             !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+        ) {
             return res.status(400).json({
                 success: false,
                 message: 'Enter a valid support email address.'
@@ -4758,254 +5697,194 @@ app.put('/api/admin/contact-details', requireAuth, requireAdmin, async (req, res
             .select('id, support_email, support_phone, updated_at')
             .single();
 
-        if (error) {
-            console.error('Contact settings update error:', error);
-
-            return res.status(500).json({
-                success: false,
-                message: 'Unable to save contact details.'
-            });
-        }
+        if (error) throw error;
 
         return res.json({
             success: true,
             message: 'Support contact details saved.',
             contact: data
         });
-
     } catch (error) {
-        console.error('Contact settings update error:', error);
-
+        console.error('Save contact settings:', error.message);
         return res.status(500).json({
             success: false,
-            message: 'Server error while saving contact details.'
+            message: 'Unable to save contact details.'
         });
     }
 });
 
 
-app.get('/api/admin/support/conversations/:id/messages', requireAuth, requireAdmin, async (req, res) => {
+// ==================== DIRECT MESSAGING HELPERS ====================
+
+function formatChatMessage(item) {
+    return {
+        ...item,
+        _id: item.id,
+        senderId: item.sender_id,
+        createdAt: item.created_at,
+        seen: item.is_seen,
+        image: item.attachment_type === 'image'
+            ? item.attachment_url : '',
+        voice: item.attachment_type === 'voice'
+            ? item.attachment_url : ''
+    };
+}
+
+async function getDirectConversationMembers(conversationId) {
+    const { data, error } = await supabaseAdmin
+        .from('conversation_members')
+        .select('user_id')
+        .eq('conversation_id', conversationId);
+
+    if (error) throw error;
+    return data || [];
+}
+
+function isDirectParticipant(members, userId) {
+    return members.length === 2 &&
+        members.some(member => member.user_id === userId);
+}
+
+function isValidChatAttachment(url) {
     try {
-        const { data, error } = await supabaseAdmin
-            .from('support_messages')
-            .select('id, conversation_id, sender_id, message, attachment_url, created_at')
-            .eq('conversation_id', req.params.id)
-            .order('created_at', { ascending: true });
-
-        if (error) throw error;
-
-        return res.json({ success: true, messages: data || [] });
-    } catch (error) {
-        console.error('Admin load support messages error:', error.message);
-        return res.status(500).json({
-            success: false,
-            message: 'Unable to load support messages.'
-        });
+        const parsed = new URL(url);
+        return parsed.protocol === 'https:';
+    } catch {
+        return false;
     }
-});
+}
 
-app.post('/api/admin/support/conversations/:id/messages', requireAuth, requireAdmin, async (req, res) => {
-    try {
-        const message = String(req.body.message || '').trim();
 
-        if (!message || message.length > 5000) {
-            return res.status(400).json({
-                success: false,
-                message: 'Message must be between 1 and 5000 characters.'
-            });
-        }
-
-        const conversationId = req.params.id;
-
-        const { data: conversation, error: conversationError } = await supabaseAdmin
-            .from('support_conversations')
-            .select('id, status')
-            .eq('id', conversationId)
-            .maybeSingle();
-
-        if (conversationError) throw conversationError;
-        if (!conversation) {
-            return res.status(404).json({
-                success: false,
-                message: 'Support conversation not found.'
-            });
-        }
-
-        const { data, error } = await supabaseAdmin
-            .from('support_messages')
-            .insert({
-                conversation_id: conversationId,
-                sender_id: req.user.id,
-                message
-            })
-            .select('id, conversation_id, sender_id, message, attachment_url, created_at')
-            .single();
-
-        if (error) throw error;
-
-        await supabaseAdmin
-            .from('support_conversations')
-            .update({
-                assigned_admin: req.user.id,
-                status: conversation.status === 'resolved' ? 'open' : 'in_progress',
-                updated_at: new Date().toISOString()
-            })
-            .eq('id', conversationId);
-
-        return res.status(201).json({ success: true, message: data });
-    } catch (error) {
-        console.error('Admin send support reply error:', error.message);
-        return res.status(500).json({
-            success: false,
-            message: 'Unable to send support reply.'
-        });
-    }
-});
-
-app.patch('/api/admin/support/conversations/:id', requireAuth, requireAdmin, async (req, res) => {
-    try {
-        const status = req.body.status;
-
-        if (!['open', 'in_progress', 'resolved'].includes(status)) {
-            return res.status(400).json({
-                success: false,
-                message: 'Invalid support status.'
-            });
-        }
-
-        const { data, error } = await supabaseAdmin
-            .from('support_conversations')
-            .update({
-                status,
-                assigned_admin: req.user.id,
-                updated_at: new Date().toISOString()
-            })
-            .eq('id', req.params.id)
-            .select('id, user_id, subject, status, assigned_admin, created_at, updated_at')
-            .maybeSingle();
-
-        if (error) throw error;
-        if (!data) {
-            return res.status(404).json({
-                success: false,
-                message: 'Support conversation not found.'
-            });
-        }
-
-        return res.json({ success: true, conversation: data });
-    } catch (error) {
-        console.error('Admin update support conversation error:', error.message);
-        return res.status(500).json({
-            success: false,
-            message: 'Unable to update support conversation.'
-        });
-    }
-});
-
-// ==================== SUPABASE DIRECT MESSAGING API ====================
+// ==================== CONVERSATION LIST ====================
 
 app.get('/api/messages-list/:userId', requireAuth, async (req, res) => {
     try {
         const userId = req.user.id;
 
-        if (req.params.userId !== userId) {
+        if (
+            !UUID_RE.test(req.params.userId) ||
+            req.params.userId !== userId
+        ) {
             return res.status(403).json({
                 success: false,
                 message: 'You can only view your own conversations.'
             });
         }
 
-        const { data: memberships, error: memberError } = await supabaseAdmin
-            .from('conversation_members')
-            .select('conversation_id')
-            .eq('user_id', userId);
+        const { data: memberships, error: memberError } =
+            await supabaseAdmin
+                .from('conversation_members')
+                .select('conversation_id')
+                .eq('user_id', userId);
 
         if (memberError) throw memberError;
 
-        const conversationIds = (memberships || []).map(x => x.conversation_id);
+        const conversationIds = (memberships || [])
+            .map(item => item.conversation_id);
 
         if (!conversationIds.length) {
             return res.json([]);
         }
 
-        const { data: conversations, error: conversationError } = await supabaseAdmin
-            .from('conversations')
-            .select('id, created_at, updated_at')
-            .in('id', conversationIds)
-            .order('updated_at', { ascending: false });
+        const { data: conversations, error: conversationError } =
+            await supabaseAdmin
+                .from('conversations')
+                .select('id, created_at, updated_at')
+                .in('id', conversationIds)
+                .order('updated_at', { ascending: false });
 
         if (conversationError) throw conversationError;
 
-        const { data: participants, error: participantError } = await supabaseAdmin
-            .from('conversation_members')
-            .select('conversation_id, user_id')
-            .in('conversation_id', conversationIds);
+        const { data: participants, error: participantError } =
+            await supabaseAdmin
+                .from('conversation_members')
+                .select('conversation_id, user_id')
+                .in('conversation_id', conversationIds);
 
         if (participantError) throw participantError;
 
         const otherIds = [...new Set(
             (participants || [])
-                .filter(x => x.user_id !== userId)
-                .map(x => x.user_id)
+                .filter(item => item.user_id !== userId)
+                .map(item => item.user_id)
         )];
 
-        const { data: profiles, error: profileError } = otherIds.length
-            ? await supabaseAdmin
+        let profiles = [];
+
+        if (otherIds.length) {
+            const result = await supabaseAdmin
                 .from('profiles')
                 .select('id, full_name, profile_picture, last_seen')
-                .in('id', otherIds)
-            : { data: [], error: null };
+                .in('id', otherIds);
 
-        if (profileError) throw profileError;
+            if (result.error) throw result.error;
+            profiles = result.data || [];
+        }
 
-        const { data: messages, error: messageError } = await supabaseAdmin
-            .from('messages')
-            .select('id, conversation_id, sender_id, message, attachment_url, attachment_type, is_seen, created_at')
-            .in('conversation_id', conversationIds)
-            .order('created_at', { ascending: false })
-            .limit(1000);
+        const profileMap = new Map(
+            profiles.map(profile => [profile.id, profile])
+        );
 
-        if (messageError) throw messageError;
+        const result = await Promise.all(
+            (conversations || []).map(async conversation => {
+                const members = (participants || []).filter(
+                    item => item.conversation_id === conversation.id
+                );
 
-        const result = (conversations || []).map(conversation => {
-            const members = (participants || []).filter(
-                x => x.conversation_id === conversation.id
-            );
+                if (!isDirectParticipant(members, userId)) {
+                    return null;
+                }
 
-            const other = members.find(x => x.user_id !== userId);
-            const profile = (profiles || []).find(
-                x => x.id === other?.user_id
-            );
+                const other = members.find(
+                    item => item.user_id !== userId
+                );
 
-            const conversationMessages = (messages || []).filter(
-                x => x.conversation_id === conversation.id
-            );
+                const profile = profileMap.get(other.user_id);
 
-            const latest = conversationMessages[0];
+                const [latestResult, unreadResult] = await Promise.all([
+                    supabaseAdmin
+                        .from('messages')
+                        .select('id, sender_id, message, attachment_type, is_seen, created_at')
+                        .eq('conversation_id', conversation.id)
+                        .order('created_at', { ascending: false })
+                        .limit(1)
+                        .maybeSingle(),
 
-            const unread = conversationMessages.filter(
-                x => x.sender_id !== userId && !x.is_seen
-            ).length;
+                    supabaseAdmin
+                        .from('messages')
+                        .select('id', { count: 'exact', head: true })
+                        .eq('conversation_id', conversation.id)
+                        .neq('sender_id', userId)
+                        .eq('is_seen', false)
+                ]);
 
-            return {
-                _id: conversation.id,
-                otherUserId: other?.user_id || '',
-                fullName: profile?.full_name || 'Global Connect Member',
-                profilePicture: profile?.profile_picture || '',
-                lastMessage: latest?.message ||
-                    (latest?.attachment_type === 'image' ? 'Photo' :
-                     latest?.attachment_type === 'voice' ? 'Voice message' :
-                     'Start chatting...'),
-                time: latest?.created_at || conversation.updated_at,
-                unread,
-                seen: latest?.sender_id === userId && latest?.is_seen,
-                online: false
-            };
-        });
+                if (latestResult.error) throw latestResult.error;
+                if (unreadResult.error) throw unreadResult.error;
 
-        return res.json(result);
+                const latest = latestResult.data;
+
+                return {
+                    _id: conversation.id,
+                    otherUserId: other.user_id,
+                    fullName: profile?.full_name || 'Global Connect Member',
+                    profilePicture: profile?.profile_picture || '',
+                    lastMessage: latest?.message ||
+                        (latest?.attachment_type === 'image' ? 'Photo' :
+                         latest?.attachment_type === 'voice' ? 'Voice message' :
+                         'Start chatting...'),
+                    time: latest?.created_at || conversation.updated_at,
+                    unread: unreadResult.count || 0,
+                    seen: Boolean(
+                        latest?.sender_id === userId && latest?.is_seen
+                    ),
+                    online: false
+                };
+            })
+        );
+
+        return res.json(result.filter(Boolean));
     } catch (error) {
-        console.error('Load conversations error:', error.message);
+        console.error('Load conversations:', error.message);
         return res.status(500).json({
             success: false,
             message: 'Unable to load conversations.'
@@ -5013,103 +5892,120 @@ app.get('/api/messages-list/:userId', requireAuth, async (req, res) => {
     }
 });
 
+
+// ==================== CREATE CONVERSATION ====================
+
 app.post('/api/conversations', requireAuth, async (req, res) => {
     try {
         const userId = req.user.id;
-        const otherUserId = String(req.body.other_user_id || '').trim();
+        const otherUserId = String(
+            req.body?.other_user_id || ''
+        ).trim();
 
-        if (!otherUserId || otherUserId === userId) {
+        if (
+            !UUID_RE.test(otherUserId) ||
+            otherUserId === userId
+        ) {
             return res.status(400).json({
                 success: false,
                 message: 'A valid recipient is required.'
             });
         }
 
-        const { data: recipient, error: recipientError } = await supabaseAdmin
-            .from('profiles')
-            .select('id')
-            .eq('id', otherUserId)
-            .maybeSingle();
+        const { data: recipient, error: recipientError } =
+            await supabaseAdmin
+                .from('profiles')
+                .select('id, account_status')
+                .eq('id', otherUserId)
+                .maybeSingle();
 
         if (recipientError) throw recipientError;
 
-        if (!recipient) {
+        if (!recipient || recipient.account_status !== 'active') {
             return res.status(404).json({
                 success: false,
-                message: 'Member not found.'
+                message: 'Member not available.'
             });
         }
 
         const gate = await canMessageMember(userId, otherUserId);
+
         if (!gate.allowed) {
-            return res.status(gate.status).json({
+            return res.status(gate.status || 403).json({
                 success: false,
                 message: gate.message
             });
         }
 
-        const { data: myMemberships, error: myError } = await supabaseAdmin
-            .from('conversation_members')
-            .select('conversation_id')
-            .eq('user_id', userId);
+        const { data: myMemberships, error: myError } =
+            await supabaseAdmin
+                .from('conversation_members')
+                .select('conversation_id')
+                .eq('user_id', userId);
 
         if (myError) throw myError;
 
-        const myIds = (myMemberships || []).map(x => x.conversation_id);
+        const myIds = (myMemberships || [])
+            .map(item => item.conversation_id);
 
         if (myIds.length) {
-            const { data: existing, error: existingError } = await supabaseAdmin
-                .from('conversation_members')
-                .select('conversation_id, user_id')
-                .in('conversation_id', myIds)
-                .eq('user_id', otherUserId);
+            const { data: existing, error: existingError } =
+                await supabaseAdmin
+                    .from('conversation_members')
+                    .select('conversation_id')
+                    .in('conversation_id', myIds)
+                    .eq('user_id', otherUserId);
 
             if (existingError) throw existingError;
 
-            if (existing && existing.length) {
-                const existingId = existing[0].conversation_id;
+            for (const item of existing || []) {
+                const members = await getDirectConversationMembers(
+                    item.conversation_id
+                );
 
-                const { data: members, error: membersError } = await supabaseAdmin
-                    .from('conversation_members')
-                    .select('user_id')
-                    .eq('conversation_id', existingId);
-
-                if (membersError) throw membersError;
-
-                if (
-                    members.length === 2 &&
-                    members.some(x => x.user_id === userId) &&
-                    members.some(x => x.user_id === otherUserId)
-                ) {
+                if (isDirectParticipant(members, userId)) {
                     return res.json({
                         success: true,
-                        conversation: { id: existingId },
+                        conversation: {
+                            id: item.conversation_id
+                        },
                         existing: true
                     });
                 }
             }
         }
 
-        const { data: conversation, error: createError } = await supabaseAdmin
-            .from('conversations')
-            .insert({})
-            .select('id')
-            .single();
+        const { data: conversation, error: createError } =
+            await supabaseAdmin
+                .from('conversations')
+                .insert({})
+                .select('id')
+                .single();
 
         if (createError) throw createError;
 
         const { error: membershipError } = await supabaseAdmin
             .from('conversation_members')
             .insert([
-                { conversation_id: conversation.id, user_id: userId },
-                { conversation_id: conversation.id, user_id: otherUserId }
+                {
+                    conversation_id: conversation.id,
+                    user_id: userId
+                },
+                {
+                    conversation_id: conversation.id,
+                    user_id: otherUserId
+                }
             ]);
 
         if (membershipError) {
-            await supabaseAdmin
+            const { error: cleanupError } = await supabaseAdmin
                 .from('conversations')
                 .delete()
                 .eq('id', conversation.id);
+
+            if (cleanupError) {
+                console.error('Conversation cleanup:', cleanupError.message);
+            }
 
             throw membershipError;
         }
@@ -5120,7 +6016,7 @@ app.post('/api/conversations', requireAuth, async (req, res) => {
             existing: false
         });
     } catch (error) {
-        console.error('Create conversation error:', error.message);
+        console.error('Create conversation:', error.message);
         return res.status(500).json({
             success: false,
             message: 'Unable to start conversation.'
@@ -5128,21 +6024,26 @@ app.post('/api/conversations', requireAuth, async (req, res) => {
     }
 });
 
+
+// ==================== GET CHAT MESSAGES ====================
+
 app.get('/api/conversations/:id/messages', requireAuth, async (req, res) => {
     try {
         const userId = req.user.id;
         const conversationId = req.params.id;
 
-        const { data: membership, error: membershipError } = await supabaseAdmin
-            .from('conversation_members')
-            .select('conversation_id')
-            .eq('conversation_id', conversationId)
-            .eq('user_id', userId)
-            .maybeSingle();
+        if (!UUID_RE.test(conversationId)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid conversation ID.'
+            });
+        }
 
-        if (membershipError) throw membershipError;
+        const members = await getDirectConversationMembers(
+            conversationId
+        );
 
-        if (!membership) {
+        if (!isDirectParticipant(members, userId)) {
             return res.status(403).json({
                 success: false,
                 message: 'You are not a participant in this conversation.'
@@ -5151,36 +6052,45 @@ app.get('/api/conversations/:id/messages', requireAuth, async (req, res) => {
 
         const { data, error } = await supabaseAdmin
             .from('messages')
-            .select('id, conversation_id, sender_id, message, attachment_url, attachment_type, voice_duration, is_seen, created_at')
+            .select(`
+                id, conversation_id, sender_id, message,
+                attachment_url, attachment_type, voice_duration,
+                is_seen, created_at
+            `)
             .eq('conversation_id', conversationId)
-            .order('created_at', { ascending: true })
+            .order('created_at', { ascending: false })
             .limit(1000);
 
         if (error) throw error;
 
-        await supabaseAdmin
-            .from('messages')
-            .update({ is_seen: true })
-            .eq('conversation_id', conversationId)
-            .neq('sender_id', userId)
-            .eq('is_seen', false);
+        const unreadIds = (data || [])
+            .filter(item =>
+                item.sender_id !== userId && !item.is_seen
+            )
+            .map(item => item.id);
 
-        const messages = (data || []).map(x => ({
-            ...x,
-            _id: x.id,
-            senderId: x.sender_id,
-            createdAt: x.created_at,
-            seen: x.is_seen,
-            image: x.attachment_type === 'image' ? x.attachment_url : '',
-            voice: x.attachment_type === 'voice' ? x.attachment_url : ''
-        }));
+        if (unreadIds.length) {
+            const { error: seenError } = await supabaseAdmin
+                .from('messages')
+                .update({ is_seen: true })
+                .eq('conversation_id', conversationId)
+                .in('id', unreadIds)
+                .eq('is_seen', false);
+
+            if (seenError) {
+                console.error('Mark messages seen:', seenError.message);
+            }
+        }
 
         return res.json({
             success: true,
-            messages
+            messages: (data || [])
+                .slice()
+                .reverse()
+                .map(formatChatMessage)
         });
     } catch (error) {
-        console.error('Load chat messages error:', error.message);
+        console.error('Load messages:', error.message);
         return res.status(500).json({
             success: false,
             message: 'Unable to load messages.'
@@ -5189,13 +6099,27 @@ app.get('/api/conversations/:id/messages', requireAuth, async (req, res) => {
 });
 
 
+// ==================== SEND CHAT MESSAGE ====================
+
 app.post('/api/conversations/:id/messages', requireAuth, async (req, res) => {
     try {
         const userId = req.user.id;
         const conversationId = req.params.id;
-        const message = String(req.body.message || '').trim();
-        const attachmentUrl = String(req.body.attachment_url || '').trim();
-        const attachmentType = String(req.body.attachment_type || 'text').trim();
+        const message = String(req.body?.message || '').trim();
+        const attachmentUrl = String(
+            req.body?.attachment_url || ''
+        ).trim();
+
+        const attachmentType = String(
+            req.body?.attachment_type || 'text'
+        ).trim();
+
+        if (!UUID_RE.test(conversationId)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid conversation ID.'
+            });
+        }
 
         if (message.length > 5000 || attachmentUrl.length > 2000) {
             return res.status(400).json({
@@ -5211,38 +6135,43 @@ app.post('/api/conversations/:id/messages', requireAuth, async (req, res) => {
             });
         }
 
-        if (!message && !attachmentUrl) {
+        if (
+            (!message && !attachmentUrl) ||
+            (attachmentType === 'text' && (!message || attachmentUrl)) ||
+            (attachmentType !== 'text' &&
+             (!attachmentUrl || !isValidChatAttachment(attachmentUrl)))
+        ) {
             return res.status(400).json({
                 success: false,
-                message: 'A message or attachment is required.'
+                message: 'A valid message or attachment is required.'
             });
         }
 
-        const { data: members, error: membersError } = await supabaseAdmin
-            .from('conversation_members')
-            .select('user_id')
-            .eq('conversation_id', conversationId);
+        const members = await getDirectConversationMembers(
+            conversationId
+        );
 
-        if (membersError) throw membersError;
-
-        if (!members || !members.some(x => x.user_id === userId)) {
+        if (!isDirectParticipant(members, userId)) {
             return res.status(403).json({
                 success: false,
                 message: 'You are not a participant in this conversation.'
             });
         }
 
-        for (const member of members) {
-            if (member.user_id !== userId) {
-                const gate = await canMessageMember(userId, member.user_id);
+        const recipient = members.find(
+            member => member.user_id !== userId
+        );
 
-                if (!gate.allowed) {
-                    return res.status(gate.status).json({
-                        success: false,
-                        message: gate.message
-                    });
-                }
-            }
+        const gate = await canMessageMember(
+            userId,
+            recipient.user_id
+        );
+
+        if (!gate.allowed) {
+            return res.status(gate.status || 403).json({
+                success: false,
+                message: gate.message
+            });
         }
 
         const { data, error } = await supabaseAdmin
@@ -5254,67 +6183,55 @@ app.post('/api/conversations/:id/messages', requireAuth, async (req, res) => {
                 attachment_url: attachmentUrl,
                 attachment_type: attachmentType
             })
-            .select('id, conversation_id, sender_id, message, attachment_url, attachment_type, voice_duration, is_seen, created_at')
+            .select(`
+                id, conversation_id, sender_id, message,
+                attachment_url, attachment_type, voice_duration,
+                is_seen, created_at
+            `)
             .single();
 
         if (error) throw error;
 
-        // Update conversation activity.
-        await supabaseAdmin
+        const { error: activityError } = await supabaseAdmin
             .from('conversations')
-            .update({ updated_at: new Date().toISOString() })
+            .update({
+                updated_at: new Date().toISOString()
+            })
             .eq('id', conversationId);
 
-        // Notify the other conversation participants.
-        const recipients = (members || [])
-            .filter(member => member.user_id !== userId)
-            .map(member => member.user_id);
+        if (activityError) {
+            console.error('Conversation activity:', activityError.message);
+        }
 
-        const notificationMessage = attachmentType === 'image'
-            ? 'You received a photo.'
-            : attachmentType === 'voice'
-                ? 'You received a voice message.'
-                : (message || 'You received a new message.');
+        const notificationMessage =
+            attachmentType === 'image'
+                ? 'You received a photo.'
+                : attachmentType === 'voice'
+                    ? 'You received a voice message.'
+                    : message;
 
-        if (recipients.length > 0) {
-            const notificationRows = recipients.map(recipientId => ({
-                user_id: recipientId,
+        const { error: notificationError } = await supabaseAdmin
+            .from('notifications')
+            .insert({
+                user_id: recipient.user_id,
                 sender_id: userId,
                 target_id: conversationId,
                 title: 'New Message',
                 message: notificationMessage,
                 type: 'message',
                 is_read: false
-            }));
+            });
 
-            const { error: notificationError } = await supabaseAdmin
-                .from('notifications')
-                .insert(notificationRows);
-
-            if (notificationError) {
-                console.error(
-                    'Message notification error:',
-                    notificationError.message
-                );
-            }
+        if (notificationError) {
+            console.error('Message notification:', notificationError.message);
         }
 
         return res.status(201).json({
             success: true,
-            message: {
-                ...data,
-                _id: data.id,
-                senderId: data.sender_id,
-                createdAt: data.created_at,
-                seen: data.is_seen,
-                image: data.attachment_type === 'image' ? data.attachment_url : '',
-                voice: data.attachment_type === 'voice' ? data.attachment_url : ''
-            }
+            message: formatChatMessage(data)
         });
-
     } catch (error) {
-        console.error('Send chat message error:', error.message);
-
+        console.error('Send chat message:', error.message);
         return res.status(500).json({
             success: false,
             message: 'Unable to send message.'
@@ -5323,18 +6240,8 @@ app.post('/api/conversations/:id/messages', requireAuth, async (req, res) => {
 });
 
 
-async function startServer() {
-    try {
-        await provisionAdminAccount();
+// ==================== VERCEL SERVER ====================
 
-        app.listen(PORT, () => {
-            console.log(`Global Love Connect Supabase server running on port ${PORT}`);
-            console.log('Supabase configuration loaded.');
-        });
-    } catch (error) {
-        console.error('Server startup failed:', error.message);
-        process.exit(1);
-    }
-}
-
-startServer();
+// Vercel manages the HTTP listener.
+// Do not call app.listen() or process.exit() here.
+module.exports = app;

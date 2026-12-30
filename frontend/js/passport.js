@@ -1,4 +1,4 @@
-const API = window.GC_API_BASE || "http://127.0.0.1:3001";
+const API = window.GC_API_BASE || "";
 
 const COUNTRY_NAME_TO_ISO = Object.freeze({
     "kenya": "KE",

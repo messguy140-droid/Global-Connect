@@ -1,7 +1,4 @@
-
-// ================================
-// GLOBAL CONNECT API CONFIGURATION
-// ================================
+﻿// GLOBAL CONNECT API CONFIGURATION
 
 const localHosts = [
     "localhost",
@@ -15,7 +12,7 @@ const isLocalDevelopment = localHosts.includes(
 
 window.GC_API_BASE = isLocalDevelopment
     ? `http://${window.location.hostname}:3001`
-    : "https://global-love-connect-backend.vercel.app";
+    : "";
 
-// Backward compatibility for existing admin scripts.
+// Backward compatibility
 window.GLOBAL_CONNECT_API = window.GC_API_BASE;

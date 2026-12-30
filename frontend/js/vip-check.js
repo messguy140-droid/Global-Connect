@@ -1,6 +1,6 @@
 "use strict";
 
-const API = window.GC_API_BASE || "http://localhost:3001";
+const API = window.GC_API_BASE || "";
 
 async function isVIP() {
     const token = localStorage.getItem("access_token");

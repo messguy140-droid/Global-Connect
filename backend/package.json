@@ -1,16 +1,22 @@
 {
   "name": "global-love-connect",
   "version": "1.0.0",
+  "private": true,
   "main": "server-supabase.js",
   "scripts": {
     "start": "node server-supabase.js",
-    "dev": "node server-supabase.js"
+    "dev": "node server-supabase.js",
+    "check": "node --check server-supabase.js",
+    "provision-admin": "node -e \"require('./server-supabase').provisionAdminAccount().catch(e=>{console.error(e.message);process.exit(1)})\""
+  },
+  "engines": {
+    "node": ">=22 <25"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.1",
-    "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "multer": "^2.0.2"
   }
 }

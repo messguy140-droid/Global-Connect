@@ -1,4 +1,4 @@
-﻿
+
 "use strict";
 
 /*
@@ -6,7 +6,7 @@
  * API routes marked as pending will be implemented in the backend migration.
  */
 
-const API = window.GLOBAL_CONNECT_API || "http://localhost:3001";
+const API = window.GLOBAL_CONNECT_API || "";
 
 let selectedAnnouncementImage = null;
 let selectedEventImage = null;

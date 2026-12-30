@@ -1,85 +1,69 @@
-const API = "https://global-connect-api.onrender.com";
+
+const API = window.GC_API_BASE || "";
 
 const btn = document.getElementById("saveBtn");
+const passwordInput = document.getElementById("password");
+const confirmInput = document.getElementById("confirmPassword");
 
-btn.onclick = async function(){
+const recoveryToken = sessionStorage.getItem(
+    "gc_recovery_access_token"
+);
 
-    const email = localStorage.getItem("resetEmail");
+if (!recoveryToken) {
+    btn.disabled = true;
+    alert("Please verify your recovery code first.");
+    window.location.replace("forgot.html");
+}
 
-    const password = document.getElementById("password").value.trim();
+btn.addEventListener("click", async () => {
+    if (!recoveryToken) return;
 
-    const confirm = document.getElementById("confirmPassword").value.trim();
+    const password = passwordInput.value;
+    const confirm = confirmInput.value;
 
-    if(password.length < 6){
-
-        alert("Password must be at least 6 characters.");
-
+    if (password.length < 8 || password.length > 72) {
+        alert("Password must contain between 8 and 72 characters.");
         return;
-
     }
 
-    if(password !== confirm){
-
+    if (password !== confirm) {
         alert("Passwords do not match.");
-
         return;
-
     }
 
     btn.disabled = true;
+    btn.textContent = "Updating...";
 
-    btn.innerHTML = "⏳ Updating...";
-
-    try{
-
-        const res = await fetch(`${API}/api/auth/reset-password`,{
-
-            method:"POST",
-
-            headers:{
-                "Content-Type":"application/json"
+    try {
+        const response = await fetch(`${API}/api/auth/update-password`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${recoveryToken}`
             },
-
-            body:JSON.stringify({
-
-                email,
-
-                password
-
-            })
-
+            body: JSON.stringify({ password })
         });
 
-        const data = await res.json();
+        const data = await response.json();
 
-        if(data.success){
-
-            localStorage.removeItem("resetEmail");
-
-            alert("Password updated successfully!");
-
-            window.location.href="login.html";
-
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || "Password update failed.");
         }
 
-        else{
+        sessionStorage.removeItem("gc_recovery_access_token");
 
-            showToast("✅ Message sent");
+        passwordInput.value = "";
+        confirmInput.value = "";
 
-        }
+        alert("Your password has been updated successfully!");
 
+        window.location.replace("login.html");
+
+    } catch (error) {
+        console.error("Password update error:", error);
+        alert(error.message || "Unable to update your password.");
+    } finally {
+        btn.disabled = false;
+        btn.textContent = "Update Password";
     }
-
-    catch(err){
-
-        console.log(err);
-
-        alert("Unable to update password.");
-
-    }
-
-    btn.disabled = false;
-
-    btn.innerHTML = "Update Password";
-
-}
+});

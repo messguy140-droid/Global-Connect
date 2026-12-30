@@ -28,3 +28,5 @@ frontend-backup-before-api-config/
 node_modules/
 backend/node_modules/
 # Refresh Vercel deployment
+.vercel
+.env*

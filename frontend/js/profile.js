@@ -1,4 +1,4 @@
-const API = window.GC_API_BASE || "http://localhost:3001";
+const API = window.GC_API_BASE || "";
 
 const userId = localStorage.getItem("userId");
 const token = localStorage.getItem("access_token");
