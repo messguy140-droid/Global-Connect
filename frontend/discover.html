@@ -76,14 +76,13 @@ button {
 }
 
 .brand-icon {
-    width: 42px;
-    height: 42px;
-    display: grid;
-    place-items: center;
-    border-radius: 14px;
-    background: linear-gradient(135deg, #f58ca5, #e7bd70);
-    color: white;
-    font-size: 22px;
+    width: 64px;
+    height: 44px;
+    display: block;
+    object-fit: contain;
+    border-radius: 9px;
+    flex-shrink: 0;
+    background: transparent;
 }
 
 .brand span {
@@ -1026,6 +1025,46 @@ button {
     background: #f1edf2;
 }
 
+.official-brand-avatar {
+    object-fit: contain;
+    background: var(--navy);
+    padding: 3px;
+}
+
+.event-brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 14px 18px 8px;
+}
+
+.event-brand-logo {
+    width: 42px;
+    height: 42px;
+    object-fit: contain;
+    border-radius: 50%;
+    background: var(--navy);
+    padding: 3px;
+    flex-shrink: 0;
+}
+
+.event-brand-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.event-brand-copy strong {
+    color: var(--navy);
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.event-brand-copy small {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+}
 .event-card h2 {
     padding: 18px 18px 10px;
     color: var(--navy);
@@ -1572,7 +1611,7 @@ button {
 <header class="topbar">
     <div class="topbar-inner">
         <div class="brand">
-            <div class="brand-icon">♥</div>
+            <img class="brand-icon" src="images/logo-mark.png" alt="Global Love Connect logo">
             <div>Global <span>Connect</span></div>
         </div>
 
@@ -1872,6 +1911,7 @@ button {
 </nav>
 
 <script src="js/config.js"></script>
+<script src="js/session.js"></script>
 <script src="js/countries.js"></script>
 <script>
 "use strict";
@@ -1910,7 +1950,7 @@ let storyTimer = null;
 let seenStories = [];
 try { seenStories = JSON.parse(localStorage.getItem("seenStories")) || []; } catch { seenStories = []; }
 
-if (!userId || !token) {
+if (!userId || (!token && !localStorage.getItem("refresh_token")))  {
     window.location.replace("login.html");
 }
 
@@ -2163,7 +2203,7 @@ async function loadViewerPreferences() {
 async function loadUsers() {
     const grid = document.querySelector(".discover-grid");
     try {
-        if (!token) {
+        if (!localStorage.getItem("access_token") && !localStorage.getItem("refresh_token")) {
             window.location.href = "login.html";
             return;
         }
@@ -2482,7 +2522,7 @@ async function loadPosts() {
         let html = announcements.map(post => `
             <article class="post-card admin-post">
                 <div class="post-header">
-                    <img class="post-avatar" src="images/logo.png" alt="Global Connect">
+                    <img class="post-avatar official-brand-avatar" src="images/logo-mark.png" alt="Global Love Connect">
                     <div><h4>📣 Global Connect</h4><small>Official Announcement</small></div>
                 </div>
                 <div class="post-text">${escapeHTML(post.text || "")}</div>
@@ -2581,6 +2621,13 @@ async function loadEvents() {
         const events = await readJSON(res);
         container.innerHTML = events.length ? events.map(event => `
             <article class="event-card">
+    <div class="event-brand">
+        <img class="event-brand-logo" src="images/logo-mark.png" alt="Global Love Connect">
+        <div class="event-brand-copy">
+            <strong>Global Connect</strong>
+            <small>Official Community Event</small>
+        </div>
+    </div>
                 ${event.image ? `<img class="event-image" src="${escapeHTML(imageURL(event.image))}" alt="Event image" loading="lazy">` : ""}
                 <h2>🎟️ ${escapeHTML(event.title || "Community Event")}</h2>
                 <p>📍 ${escapeHTML(event.location || "TBA")}</p>

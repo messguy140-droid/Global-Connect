@@ -164,13 +164,13 @@ async function loadOverview() {
 
     } catch (error) {
         console.error("Overview:", error);
-        document.getElementById("totalMembers").textContent = "â€”";
-        document.getElementById("onlineMembers").textContent = "â€”";
+        document.getElementById("totalMembers").textContent = "—";
+        document.getElementById("onlineMembers").textContent = "—";
     }
 
     // These figures will be supplied by the future support and reports APIs.
-    document.getElementById("openSupport").textContent = "â€”";
-    document.getElementById("openReports").textContent = "â€”";
+    document.getElementById("openSupport").textContent = "—";
+    document.getElementById("openReports").textContent = "—";
 }
 
 // ======================================
@@ -249,7 +249,7 @@ function renderUsers(users) {
                      loading="lazy">
 
                 <h3>${name}</h3>
-                <p>âœ‰ ${email}</p>
+                <p>✉ ${email}</p>
                 <p>ðŸŒ ${country}</p>
 
                 <div class="admin-badges">
@@ -262,7 +262,7 @@ function renderUsers(users) {
                     <button class="verify-btn"
                         data-user-action="verify"
                         data-id="${id}">
-                        âœ“ Verify
+                        ✓ Verify
                     </button>
 
                     <button class="ban-btn"
@@ -530,8 +530,8 @@ async function loadPosts() {
                     ` : ""}
 
                     <p>
-                        â™¥ ${Array.isArray(post.likes) ? post.likes.length : 0}
-                        &nbsp; Â· &nbsp;
+                        ♥ ${Array.isArray(post.likes) ? post.likes.length : 0}
+                        &nbsp; · &nbsp;
                         Comments: ${Array.isArray(post.comments) ? post.comments.length : 0}
                     </p>
 

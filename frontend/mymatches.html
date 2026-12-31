@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -831,6 +831,7 @@
 </nav>
 
 <script src="js/config.js"></script>
+<script src="js/session.js"></script>
 <script>
     const API = window.GC_API_BASE || "";
     const userId = localStorage.getItem("userId");
@@ -887,7 +888,7 @@
     }
 
     async function loadVipStatus() {
-        if (!token) {
+        if ((!token && !localStorage.getItem("refresh_token"))) {
             isVip = false;
             vipBadge.textContent = "FREE";
             return;

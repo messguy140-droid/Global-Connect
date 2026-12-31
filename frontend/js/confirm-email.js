@@ -1,5 +1,4 @@
-
-const API_BASE_URL = `${window.GC_API_BASE}/api/auth`;
+﻿const API_BASE_URL = `${window.GC_API_BASE}/api/auth`;
 
 const verifyButton = document.getElementById('confirmSignupBtn');
 const codeInput = document.getElementById('signupCode');
@@ -55,7 +54,7 @@ verifyButton.addEventListener('click', async () => {
 
         localStorage.removeItem('signupEmail');
 
-        alert('Your email has been verified successfully! â¤ï¸');
+        alert('Your email has been verified successfully! ❤️');
         window.location.href = result.session ? 'discover.html' : 'login.html';
 
     } catch (error) {
@@ -66,4 +65,3 @@ verifyButton.addEventListener('click', async () => {
         verifyButton.textContent = 'Verify Email';
     }
 });
-

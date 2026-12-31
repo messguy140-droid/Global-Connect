@@ -30,7 +30,7 @@ function getDiscoverFilters() {
 
 async function loadUsers(filters = getDiscoverFilters()) {
     try {
-        if (!token) {
+        if ((!token && !localStorage.getItem("refresh_token"))) {
             alert("Your session has expired. Please log in again.");
             window.location.href = "login.html";
             return;
@@ -114,7 +114,7 @@ async function loadUsers(filters = getDiscoverFilters()) {
                                 ${verified}
                             </h3>
 
-                            <p>🌍 ${user.country || "Unknown"}</p>
+                            <p>ðŸŒ ${user.country || "Unknown"}</p>
                         </div>
                     </div>
 
@@ -122,7 +122,7 @@ async function loadUsers(filters = getDiscoverFilters()) {
                         <button
                             class="like-btn"
                             onclick="likeUser('${id}',this)">
-                            ❤️
+                            â¤ï¸
                         </button>
 
                         <button
@@ -194,7 +194,7 @@ async function likeUser(id, btn){
             })
         });
         const data = await res.json();
-        btn.innerHTML="❤️ Liked";
+        btn.innerHTML="â¤ï¸ Liked";
         btn.style.background="#28a745";
         btn.disabled=true;
     }
@@ -221,7 +221,7 @@ async function viewProfile(id){
             `${user.fullName}, ${user.age}`;
 
         document.getElementById("modalCountry").innerHTML =
-            `🌍 ${user.country || "Unknown Country"}`;
+            `ðŸŒ ${user.country || "Unknown Country"}`;
 
         document.getElementById("modalGender").innerHTML =
             `👤 ${user.gender || "Not specified"}`;
@@ -230,7 +230,7 @@ async function viewProfile(id){
             `💼 ${user.occupation || "Not specified"}`;
 
         document.getElementById("modalBio").innerHTML =
-            user.bio || "Looking for genuine connections ❤️";
+            user.bio || "Looking for genuine connections â¤ï¸";
 
         document.getElementById("verifyBadge").style.display =
             user.verificationStatus === "Verified"
@@ -283,7 +283,7 @@ async function sendMatch(id){
     const btn = document.getElementById("matchBtn");
 
     btn.disabled = true;
-    btn.innerHTML = "⏳ Sending...";
+    btn.innerHTML = "â³ Sending...";
 
     try{
 
@@ -309,7 +309,7 @@ async function sendMatch(id){
 
         showToast(data.message);
 
-        btn.innerHTML = "❤️ Request Sent";
+        btn.innerHTML = "â¤ï¸ Request Sent";
 
         btn.style.background = "#28a745";
 
@@ -319,7 +319,7 @@ async function sendMatch(id){
 
             btn.disabled = false;
 
-            btn.innerHTML = "❤️ Send Match Request";
+            btn.innerHTML = "â¤ï¸ Send Match Request";
 
             btn.style.background = "#ff4d6d";
 
@@ -335,7 +335,7 @@ async function sendMatch(id){
 
         btn.disabled = false;
 
-        btn.innerHTML = "❤️ Send Match Request";
+        btn.innerHTML = "â¤ï¸ Send Match Request";
 
         btn.style.background = "#ff4d6d";
 
@@ -630,11 +630,11 @@ async function loadPosts(){
 
             <div class="empty-posts">
 
-                <h2>📝 No posts yet</h2>
+                <h2>ðŸ“ No posts yet</h2>
 
                 <p>
 
-                    Be the first person to share something ❤️
+                    Be the first person to share something â¤ï¸
 
                 </p>
 
@@ -720,7 +720,7 @@ src="${API + post.image}">
 
 onclick="likePost('${post._id}')">
 
-❤️ <span id="likes-${post._id}">
+â¤ï¸ <span id="likes-${post._id}">
 
 ${post.likes.length}
 
@@ -796,7 +796,7 @@ async function loadEvents(){
 
                 <p>
 
-                    Be the first person to create one ❤️
+                    Be the first person to create one â¤ï¸
 
                 </p>
 
@@ -841,7 +841,7 @@ async function loadEvents(){
 
                 <p>
 
-                    📍 ${event.location}
+                    ðŸ“ ${event.location}
 
                 </p>
 
@@ -1003,7 +1003,7 @@ async function loadComments(){
 
         <p style="text-align:center;color:#777;">
 
-            No comments yet ❤️
+            No comments yet â¤ï¸
 
         </p>
 

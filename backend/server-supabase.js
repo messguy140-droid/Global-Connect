@@ -579,6 +579,53 @@ app.post('/api/auth/login', async (req, res) => {
     }
 });
 
+
+// Refresh an expired access token using the stored refresh token.
+app.post('/api/auth/refresh', async (req, res) => {
+    try {
+        const refreshToken = String(
+            req.body?.refresh_token || ''
+        ).trim();
+
+        if (!refreshToken) {
+            return res.status(400).json({
+                success: false,
+                message: 'Refresh token is required.'
+            });
+        }
+
+        const authClient = createPublicClient();
+
+        const { data, error } =
+            await authClient.auth.refreshSession({
+                refresh_token: refreshToken
+            });
+
+        if (error || !data?.session || !data?.user) {
+            return res.status(401).json({
+                success: false,
+                message: 'Session expired. Please log in again.'
+            });
+        }
+
+        return res.json({
+            success: true,
+            message: 'Session refreshed successfully.',
+            user: data.user,
+            session: data.session
+        });
+
+    } catch (error) {
+        console.error('Session refresh error:', error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Could not refresh the session.'
+        });
+    }
+});
+
+
 // Logout.
 app.post('/api/auth/logout', requireAuth, async (req, res) => {
     try {
@@ -1624,7 +1671,7 @@ app.get(
             if (
                 !profile ||
                 (
-                    profile.account_status !== 'Active' &&
+                    String(profile.account_status).toLowerCase() !== 'active' &&
                     userId !== req.user.id
                 )
             ) {
@@ -2074,7 +2121,7 @@ app.get('/api/discover', requireAuth, async (req, res) => {
                 last_seen,
                 created_at
             `)
-            .eq('account_status', 'Active')
+            .eq('account_status', 'active')
             .neq('id', req.user.id);
 
         if (blockedIds.size > 0) {
@@ -2399,7 +2446,7 @@ app.post('/api/match-request', requireAuth, async (req, res) => {
 
         if (
             !receiver ||
-            receiver.account_status !== 'Active'
+            String(receiver.account_status).toLowerCase() !== 'active'
         ) {
             return res.status(404).json({
                 success: false,
@@ -4445,6 +4492,7 @@ app.patch('/api/notifications/:id/read', requireAuth, async (req, res) => {
         return res.json({ success: true });
     } catch (error) {
         console.error('Read notification:', error.message);
+
         return res.status(500).json({
             success: false,
             message: 'Unable to update notification.'
@@ -4473,15 +4521,20 @@ app.post('/api/like', requireAuth, async (req, res) => {
             });
         }
 
-        const { data: target, error: targetError } = await supabaseAdmin
-            .from('profiles')
-            .select('id, account_status')
-            .eq('id', targetId)
-            .maybeSingle();
+        const { data: target, error: targetError } =
+            await supabaseAdmin
+                .from('profiles')
+                .select('id, account_status')
+                .eq('id', targetId)
+                .maybeSingle();
 
         if (targetError) throw targetError;
 
-        if (!target || target.account_status !== 'active') {
+        // FIX: Accept both Active and active
+        if (
+            !target ||
+            String(target.account_status).toLowerCase() !== 'active'
+        ) {
             return res.status(404).json({
                 success: false,
                 message: 'Member not available.'
@@ -4526,7 +4579,10 @@ app.post('/api/like', requireAuth, async (req, res) => {
             });
 
         if (notificationError) {
-            console.error('Like notification:', notificationError.message);
+            console.error(
+                'Like notification:',
+                notificationError.message
+            );
         }
 
         return res.status(201).json({
@@ -4536,13 +4592,13 @@ app.post('/api/like', requireAuth, async (req, res) => {
         });
     } catch (error) {
         console.error('Send like:', error.message);
+
         return res.status(500).json({
             success: false,
             message: 'Unable to send like.'
         });
     }
 });
-
 
 // ==================== MEMBER SUPPORT ====================
 
@@ -5894,7 +5950,6 @@ app.get('/api/messages-list/:userId', requireAuth, async (req, res) => {
 
 
 // ==================== CREATE CONVERSATION ====================
-
 app.post('/api/conversations', requireAuth, async (req, res) => {
     try {
         const userId = req.user.id;
@@ -5921,7 +5976,11 @@ app.post('/api/conversations', requireAuth, async (req, res) => {
 
         if (recipientError) throw recipientError;
 
-        if (!recipient || recipient.account_status !== 'active') {
+        // FIX: Accept both Active and active
+        if (
+            !recipient ||
+            String(recipient.account_status).toLowerCase() !== 'active'
+        ) {
             return res.status(404).json({
                 success: false,
                 message: 'Member not available.'
@@ -6004,7 +6063,10 @@ app.post('/api/conversations', requireAuth, async (req, res) => {
                 .eq('id', conversation.id);
 
             if (cleanupError) {
-                console.error('Conversation cleanup:', cleanupError.message);
+                console.error(
+                    'Conversation cleanup:',
+                    cleanupError.message
+                );
             }
 
             throw membershipError;
@@ -6015,15 +6077,16 @@ app.post('/api/conversations', requireAuth, async (req, res) => {
             conversation,
             existing: false
         });
+
     } catch (error) {
         console.error('Create conversation:', error.message);
+
         return res.status(500).json({
             success: false,
             message: 'Unable to start conversation.'
         });
     }
 });
-
 
 // ==================== GET CHAT MESSAGES ====================
 

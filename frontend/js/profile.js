@@ -1,4 +1,4 @@
-const API = window.GC_API_BASE || "";
+﻿const API = window.GC_API_BASE || "";
 
 const userId = localStorage.getItem("userId");
 const token = localStorage.getItem("access_token");
@@ -295,7 +295,7 @@ document.getElementById("countryValue")?.addEventListener(
 
 async function loadProfile() {
     try {
-        if (!token || !userId) {
+        if ((!token && !localStorage.getItem("refresh_token")) || !userId) {
             window.location.href = "login.html";
             return;
         }
@@ -403,7 +403,7 @@ async function loadProfilePhotos() {
     const gallery = document.getElementById("editPhotoGallery");
     const count = document.getElementById("editPhotoCount");
 
-    if (!gallery || !userId || !token) return;
+    if (!gallery || !userId || (!token && !localStorage.getItem("refresh_token"))) return;
 
     gallery.textContent = "Loading photos...";
 

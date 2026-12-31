@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -445,6 +445,7 @@ button, input {
 }
 </style>
 <script src="js/config.js"></script>
+<script src="js/session.js"></script>
 </head>
 
 <body>
@@ -550,7 +551,7 @@ function getFilteredChats() {
 }
 
 async function loadChats({ silent = false } = {}) {
-    if (!userId || !token) {
+    if (!userId || (!token && !localStorage.getItem("refresh_token"))) {
         chatList.innerHTML = `
             <div class="state-message">
                 Please log in to view your conversations.

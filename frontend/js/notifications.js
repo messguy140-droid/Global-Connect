@@ -31,7 +31,7 @@ function formatNotifTime(value) {
 }
 
 async function markNotificationRead(notificationId) {
-    if (!notificationId || !token) return;
+    if (!notificationId || (!token && !localStorage.getItem("refresh_token"))) return;
 
     try {
         const response = await fetch(

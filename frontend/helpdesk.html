@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -468,6 +468,7 @@ button{cursor:pointer}
 }
 </style>
 <script src="js/config.js"></script>
+<script src="js/session.js"></script>
 </head>
 
 <body>
@@ -579,7 +580,7 @@ button{cursor:pointer}
                         <strong>UK Support</strong>
                         <small>WhatsApp assistance</small>
                     </div>
-                    <a href="https://wa.me/447529576642" target="_blank" rel="noopener noreferrer">Contact ↗</a>
+                    <a href="https://wa.me/254796828734" target="_blank" rel="noopener noreferrer">Contact ↗</a>
                 </div>
 
                 <div class="contact-option">
@@ -587,7 +588,7 @@ button{cursor:pointer}
                         <strong>Philippines Support</strong>
                         <small>WhatsApp assistance</small>
                     </div>
-                    <a href="https://wa.me/639090312359" target="_blank" rel="noopener noreferrer">Contact ↗</a>
+                    <a href="https://wa.me/254796828734" target="_blank" rel="noopener noreferrer">Contact ↗</a>
                 </div>
             </section>
 
@@ -750,7 +751,7 @@ async function loadSupportMessages() {
 }
 
 async function loadSupportConversations() {
-    if (!supportToken || !supportUserId) {
+    if ((!supportToken && !localStorage.getItem("refresh_token")) || !supportUserId) {
         setSupportStatus("Sign in required");
         showSupportEmpty("Please sign in to access private support.");
         supportInput.disabled = true;
@@ -820,7 +821,7 @@ async function sendSupportMessage(message, subject = "Member support") {
     const cleanMessage = String(message || "").trim();
     if (!cleanMessage) return;
 
-    if (!supportToken || !supportUserId) {
+    if ((!supportToken && !localStorage.getItem("refresh_token")) || !supportUserId) {
         alert("Please sign in before contacting support.");
         return;
     }
@@ -873,7 +874,7 @@ supportInput.addEventListener("keydown", event => {
 
 // Priority support creates a conversation with a priority subject.
 async function openSupportInfo() {
-    if (!supportToken || !supportUserId) {
+    if ((!supportToken && !localStorage.getItem("refresh_token")) || !supportUserId) {
         alert("Please sign in before requesting priority support.");
         return;
     }

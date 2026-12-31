@@ -1,5 +1,4 @@
-
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -7,7 +6,7 @@
     <title>Verifying VIP Payment | Global Love Connect</title>
 
     <style>
-        * {
+        *, *::before, *::after {
             box-sizing: border-box;
         }
 
@@ -89,7 +88,8 @@
             display: none;
         }
     </style>
-<script src="js/config.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/session.js"></script>
 </head>
 
 <body>
@@ -135,7 +135,7 @@
             try {
                 const token = localStorage.getItem("access_token");
 
-                if (!token) {
+                if ((!token && !localStorage.getItem("refresh_token"))) {
                     throw new Error(
                         "Your login session was not found. Please log in and check your VIP membership."
                     );

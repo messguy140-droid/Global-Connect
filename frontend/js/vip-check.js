@@ -1,11 +1,11 @@
-"use strict";
+﻿"use strict";
 
 const API = window.GC_API_BASE || "";
 
 async function isVIP() {
     const token = localStorage.getItem("access_token");
 
-    if (!token) return false;
+    if ((!token && !localStorage.getItem("refresh_token"))) return false;
 
     try {
         const response = await fetch(`${API}/api/vip/status`, {

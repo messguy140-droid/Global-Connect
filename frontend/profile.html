@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -674,6 +674,7 @@ button {
 </nav>
 
 <script src="js/config.js"></script>
+<script src="js/session.js"></script>
 <script>
 const API = window.GC_API_BASE || "";
 const userId = localStorage.getItem("userId");
@@ -722,7 +723,7 @@ async function loadProfilePhotos() {
     const gallery = document.getElementById("profilePhotoGallery");
     const count = document.getElementById("photoCount");
 
-    if (!gallery || !userId || !token) return;
+    if (!gallery || !userId || (!token && !localStorage.getItem("refresh_token"))) return;
 
     try {
         const response = await fetch(
@@ -827,7 +828,7 @@ function selectGalleryPhoto(index) {
 // ===================================
 
 async function loadProfile() {
-    if (!token || !userId) {
+    if ((!token && !localStorage.getItem("refresh_token")) || !userId) {
         window.location.href = "login.html";
         return;
     }

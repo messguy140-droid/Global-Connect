@@ -26,7 +26,7 @@ function getAuthToken() {
 function authHeaders() {
     const token = getAuthToken();
 
-    if (!token) {
+    if ((!token && !localStorage.getItem("refresh_token"))) {
         throw new Error("Please log in again to continue.");
     }
 
@@ -45,7 +45,7 @@ async function loadVIP() {
     const plan = document.getElementById("vipPlan");
     const expiry = document.getElementById("vipExpiry");
 
-    if (!getAuthToken()) {
+    if ((!getAuthToken() && !localStorage.getItem("refresh_token"))) {
         if (badge) badge.textContent = "LOGIN REQUIRED";
         if (plan) plan.textContent = "Please log in to check your membership.";
         return;
@@ -94,7 +94,7 @@ async function loadVIP() {
 async function buyVIP() {
     const button = document.getElementById("buyBtn");
 
-    if (!getAuthToken()) {
+    if ((!getAuthToken() && !localStorage.getItem("refresh_token"))) {
         alert("Please log in before purchasing VIP.");
         window.location.href = "login.html";
         return;
