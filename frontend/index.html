@@ -156,6 +156,92 @@ body{
 }
 </style>
 <script src="js/config.js"></script>
+<script>
+(function restoreSavedSessionOnStartup() {
+    const refreshToken = localStorage.getItem("refresh_token");
+
+    if (!refreshToken) return;
+
+    document.documentElement.style.visibility = "hidden";
+
+    const API = window.GC_API_BASE || "";
+    const controller = new AbortController();
+
+    const timeoutId = window.setTimeout(
+        () => controller.abort(),
+        10000
+    );
+
+    fetch(`${API}/api/auth/refresh`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            refresh_token: refreshToken
+        }),
+        signal: controller.signal
+    })
+    .then(async response => {
+        const result = await response.json().catch(() => ({}));
+
+        if (response.status === 400 || response.status === 401) {
+            [
+                "access_token",
+                "refresh_token",
+                "userId",
+                "fullName",
+                "email"
+            ].forEach(key => localStorage.removeItem(key));
+
+            throw new Error("SESSION_INVALID");
+        }
+
+        if (!response.ok ||
+            !result.success ||
+            !result.session?.access_token ||
+            !result.session?.refresh_token ||
+            !result.user?.id) {
+            throw new Error("Session restoration unavailable.");
+        }
+
+        return result;
+    })
+    .then(result => {
+        const user = result.user;
+        const session = result.session;
+
+        localStorage.setItem("access_token", session.access_token);
+        localStorage.setItem("refresh_token", session.refresh_token);
+        localStorage.setItem("userId", user.id);
+
+        localStorage.setItem(
+            "fullName",
+            user.user_metadata?.full_name ||
+            localStorage.getItem("fullName") ||
+            ""
+        );
+
+        localStorage.setItem("email", user.email || "");
+
+        const isAdmin = user.app_metadata?.role === "admin";
+
+        window.location.replace(
+            isAdmin ? "admin.html" : "discover.html"
+        );
+    })
+    .catch(error => {
+        if (error.message !== "SESSION_INVALID") {
+            console.warn("Automatic session restoration failed:", error);
+        }
+
+        document.documentElement.style.visibility = "";
+    })
+    .finally(() => {
+        window.clearTimeout(timeoutId);
+    });
+})();
+</script>
 </head>
 
 <body>
